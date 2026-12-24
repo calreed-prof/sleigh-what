@@ -27,7 +27,7 @@ const card = k => ({ key: k, name: R[k].name, bg: R[k].bg, text: R[k].text(Math.
 function raceView() {
   const g = game.race; if (!g) return null;
   return { order: g.order, current: game.phase === 'race' ? g.order[g.idx] : null, places: g.places, pay: g.pay,
-    racers: Object.values(g.racers).map(r => ({ pid: r.pid, card: r.card, key: r.key, pos: r.pos, skip: r.skip, finished: r.finished, info: card(r.key) })) };
+    racers: Object.values(g.racers).map(r => ({ pid: r.pid, card: r.card, cardName: R[r.card].name, key: r.key, pos: r.pos, skip: r.skip, finished: r.finished, info: card(r.key) })) };
 }
 function draftView() {
   if (game.phase !== 'draft') return null; const d = game.draft;

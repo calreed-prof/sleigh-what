@@ -48,7 +48,7 @@ function draw() {
       if (t?.targets) h += `<h1 class="big">${esc(t.label)}</h1><div class="list">${t.targets.map(id => targetBtn(id, `data-act="${t.id}" data-t="${id}"`, false, racer(id).pos ? 'Space ' + racer(id).pos : 'Start')).join('')}</div>${t.id === 'favorite' ? '' : '<button class="btn sm" data-back>Back</button>'}`;
       else h += `<div class="row">${s.rolled ? die(s.rolled.face) : ''}<h1 class="big">${s.rolled ? 'Your call!' : 'Your turn!'}</h1></div>${s.options.map(o => `<button class="btn ${o.main ? 'main ' + (o.id === 'roll' ? '' : 'mid') : 'alt'}" ${o.targets ? `data-open="${o.id}"` : `data-act="${o.id}"`}>${esc(o.label)}</button>`).join('')}`;
     } else { const pl = s.race.places.indexOf(s.me); h += `<h1 class="big">${s.paused ? 'Paused' : r.finished ? `You finished ${['1st', '2nd', '3rd', '4th'][pl]}!` : s.busy ? 'Watch the TV!' : `${esc(P(s.race.current).name)}'s turn`}</h1>${s.busy ? '' : `<p>${r.finished ? 'Now cheer for your prediction.' : r.skip ? "You're skipping your next turn." : `You're on space ${r.pos} of 30.`}</p>`}`; }
-    h += rcard({ ...r.info, name: r.card === 'mystery' ? 'Mystery: ' + r.info.name : r.info.name });
+    h += rcard({ ...r.info, key: r.card, name: r.card !== r.key ? `${r.cardName}: ${r.info.name}` : r.info.name });
     if (s.prediction) h += `<p>Your prediction: <b>${esc(P(s.prediction).name)}</b></p>`;
     if (mine && !wasMine) navigator.vibrate?.([90, 60, 90]); wasMine = !!mine;
   } else if (s.phase === 'race') h += `<h1 class="big">You're in the next race</h1><p>Watch the TV for now.</p>`;

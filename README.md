@@ -9,7 +9,7 @@ The host chooses how teams are made, on the TV or on the first player's phone:
 - **Random racers:** everyone is dealt a team.
 - **Snake draft:** players take turns choosing. The order reverses each round, so whoever picks last in one round picks first in the next.
 
-With 2-9 players, everyone gets three racers and races each one once. With 10-12 players there are only enough for two each, so you race both, then choose either one again for the last race.
+With 2-10 players, everyone gets three racers and races each one once. With 11 or 12 players there are only enough for two each, so you race both, then choose either one again for the last race.
 
 ## Play
 

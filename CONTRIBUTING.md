@@ -36,13 +36,16 @@ These rules apply to everyone, people and AI agents alike.
 3. The server sends the events to the TV and tells the phones to wait.
 4. When that time has passed, the server sends every phone the new state.
 
-Give any new event a realistic `ms`, and handle it in `play()` in `tv.html`. Otherwise the TV and phones drift apart.
+`PACE` and `STEP_MS` at the top of `engine.js` set how slowly pop-ups and pieces move. Give any new event a realistic `ms`, and handle it in `play()` in `tv.html`. Otherwise the TV and phones drift apart.
 
 ## Game rules to preserve
 
+- Tiles always count. Any landing on **+2** or **TRIP!** takes effect, whether the racer rolled, was pushed, swapped or used a power. `relocate()` handles this.
+- Nothing can loop. Each racer can set off each tile once per action (`race.tiles`). Keep that guard.
 - Powers don't set off other powers. Only a racer's main move triggers passing and landing effects.
+- The Wet Bandits copy the leader at the start of every turn, so two racers can hold the same power. Use `holders(key)`, which returns a list, and never assume there's only one.
 - Reactions (`reacted`) work once per round.
-- A racer who has just skipped a turn can't be tripped again until they finish their next one (`grace`).
+- A racer who has just skipped a turn can't be tripped by another racer until they finish their next one (`grace`). TRIP! tiles ignore this.
 - Use `trip()` and `relocate()` instead of setting `skip` or `pos` directly. Check `blocked()` before attacking someone, so myrrh works.
 - Everyone on a team races once before anyone on it races again (`raced`).
 - After moving someone, check whether they finished or the race ended (`race.over`) before doing more.
@@ -55,7 +58,7 @@ Give any new event a realistic `ms`, and handle it in `play()` in `tv.html`. Oth
 4. Add a test to `test/rules.test.js`.
 5. Run `npm run balance`. The first three columns show points earned compared with the average racer for 5, 8 and 12 players. Aim for **0.5 to 1.6** in all three.
 
-Racers are never shared, so the number of racers sets the team size (`teamSize()`). The current 28 cover three each for up to 9 players and two each for 10-12. Never go below 24. Reaching 36 would give 12 players three each.
+Racers are never shared, so the number of racers sets the team size (`teamSize()`). The current 31 cover three each for up to 10 players and two each for 11 or 12. Never go below 24. Reaching 36 would give 12 players three each.
 
 ## Look and feel
 
