@@ -1,10 +1,11 @@
-const { P, R, rudolphPer, rudolphMax, grandmaPts, coalMax } = require('./racers');
+const { P, R, rudolphPer, grandmaPts, kissTax } = require('./racers');
 const FIN = 30, RACES = 3;
-// One track per race, in this order. Each track's shape is drawn by the function of the same number in tv.html.
+// One track per race, in this order. '+2' and '-4' move you, STAR scores a point, TRIP skips your next turn,
+// ROLL rolls the die and moves you again, and SWAP trades places with a random racer. Each track's shape is drawn by the function of the same number in tv.html.
 const TRACKS = [
   { name: 'Candy Cane Lane', tiles: { 5: '+2', 9: 'TRIP', 13: '+2', 18: 'TRIP', 22: '+2', 26: 'TRIP' } },
-  { name: 'Starry Rooftops', tiles: { 4: 'STAR', 7: '+2', 11: 'STAR', 15: 'TRIP', 18: 'STAR', 21: '+2', 25: 'STAR', 28: 'TRIP' } },
-  { name: 'Blizzard Pass', tiles: { 3: '+2', 6: 'TRIP', 8: 'STAR', 12: 'TRIP', 14: 'STAR', 17: '+2', 20: 'STAR', 23: 'TRIP', 27: 'STAR' } },
+  { name: 'Rooftop Rumble', tiles: { 3: '+2', 4: 'STAR', 6: '-4', 8: 'ROLL', 10: 'STAR', 12: '+4', 14: 'TRIP', 15: 'SWAP', 17: '-4', 19: 'STAR', 21: '+2', 23: 'ROLL', 25: 'STAR', 26: '-4', 28: 'SWAP' } },
+  { name: 'Avalanche Alley', tiles: { 2: '+2', 4: '+4', 6: '-4', 8: 'STAR', 10: 'SWAP', 11: '-4', 13: 'ROLL', 14: 'TRIP', 16: '+4', 18: '-4', 20: 'STAR', 22: 'SWAP', 23: '+2', 24: '-4', 25: 'STAR', 27: '-4', 28: 'ROLL', 29: '-4' } },
 ];
 // How long things stay on screen. Raise PACE for slower pop-ups, STEP_MS for slower pieces.
 const PACE = 1.6, STEP_MS = 240;
@@ -103,18 +104,18 @@ class Game {
   startRace() {
     const ids = this.shuffle(Object.keys(this.picks).filter(id => this.player(id)));
     this.race = { order: ids, n: ids.length, idx: -1, racers: {}, step: null, places: [], events: [], over: false, pay: payout(ids.length, this.raceNo), extras: {}, turnNo: 0, tiles: new Set() };
-    for (const id of ids) this.race.racers[id] = { pid: id, card: this.picks[id], key: this.picks[id], pos: 0, skip: false, grace: false, finished: false, turns: 0, used: {}, reacted: false, coal: 0, stars: 0 };
+    for (const id of ids) this.race.racers[id] = { pid: id, card: this.picks[id], key: this.picks[id], pos: 0, skip: false, grace: false, finished: false, turns: 0, stars: 0 };
     for (const id of ids) (this.player(id).raced ||= []).push(this.picks[id]);
-    for (const r of this.live()) if (r.card === 'mystery') this.newMystery(r);
     this.phase = 'race';
+    this.ev('intro', 3600, { name: this.track.name });
     this.nextTurn();
   }
   newMystery(r) {
     const inUse = this.race.order.map(id => this.race.racers[id].key);
     const pool = Object.keys(R).filter(k => k !== 'mystery' && k !== 'bandits' && !inUse.includes(k));
     r.key = pool[this.rand(pool.length)];
-    r.used = { shake: r.used.shake }; r.turns = 0; r.reacted = false; r.favorite = null;
-    this.burst(r.pid, 'SURPRISE!', `The Mystery Present is ${R[r.key].name}`, 1800);
+    r.favorite = null;
+    this.burst(r.pid, 'SURPRISE!', `This turn, I'm ${R[r.key].name}`, 1300);
   }
 
   // ---------- movement primitives
@@ -124,9 +125,10 @@ class Game {
     const p = this.race.places.length;
     this.ev('finish', 2500, { pid: r.pid, place: p });
     if (p >= this.race.pay.length || this.live().length === 0) this.race.over = true;
-    if (p === 1 && !this.race.over) for (const l of this.holders('luther')) { // one try, right after someone else wins
+    for (const l of this.holders('luther')) { // a try every time someone else finishes
+      if (this.race.over || l.finished) break;
       const face = this.d6();
-      this.ev('luther', 3600, { pid: l.pid, face });
+      this.ev('luther', 3600, { pid: l.pid, face, place: this.race.places.length + 1 });
       if (face === 6 && !this.race.over) this.relocate([[l, FIN]], false);
     }
   }
@@ -138,8 +140,16 @@ class Game {
       const tile = this.track.tiles[r.pos], id = r.pid + ':' + r.pos;
       if (r.finished || !tile || this.race.tiles.has(id)) continue;
       this.race.tiles.add(id);
-      if (tile === '+2') { this.note(r.pid, '+2!'); this.relocate([[r, r.pos + 2]]); }
-      else if (tile === 'STAR') { r.stars++; this.player(r.pid).score++; this.addExtra(r.pid, 1, 'Star spots'); this.ev('star', 1500, { pid: r.pid, at: r.pos, stars: r.stars }); }
+      if (/^[+-]/.test(tile)) { this.note(r.pid, tile[0] === '-' ? `Slide back ${-tile}!` : tile + '!', 250); this.relocate([[r, r.pos + +tile]]); }
+      else if (tile === 'ROLL') { const f = this.d6(); this.note(r.pid, 'Bonus roll!', 250); this.ev('roll', 1300, { pid: r.pid, face: f }); this.relocate([[r, r.pos + f]]); }
+      else if (tile === 'SWAP') {
+        const others = this.live().filter(o => o !== r && o.pos !== r.pos), o = others[this.rand(others.length)];
+        if (!o) continue;
+        this.race.tiles.add(o.pid + ':' + r.pos); // the other racer lands here too, but one swap is enough
+        this.burst(r.pid, 'SWITCHEROO!', `${this.name(r.pid)} trades places with ${this.name(o.pid)}`, 1400);
+        this.relocate([[r, o.pos], [o, r.pos]], false);
+      }
+      else if (tile === 'STAR') { r.stars++; this.player(r.pid).score++; this.addExtra(r.pid, 1, 'Star spots'); this.ev('star', 1100, { pid: r.pid, at: r.pos, stars: r.stars }); }
       else { r.grace = false; this.trip(r, 'TRIP!', `${this.name(r.pid)} skips a turn`, false); }
     }
   }
@@ -159,7 +169,7 @@ class Game {
     this.landOnTiles(list.map(m => this.race.racers[m.pid]));
   }
   blocked(r) { // Three Wise Men's myrrh
-    if (r.key === 'wisemen' && !r.used.myrrh) { r.used.myrrh = true; this.burst(r.pid, 'MYRRH!', `${this.name(r.pid)} blocks the attack`, 1300); return true; }
+    if (r.key === 'wisemen') { this.burst(r.pid, 'MYRRH!', `${this.name(r.pid)} blocks the attack`, 1300); return true; }
     return false;
   }
   trip(r, title, sub, attack) {
@@ -171,26 +181,29 @@ class Game {
     const on = y => this.live().filter(o => o.key !== 'yeti' && o.pos === y.pos);
     for (let guard = 0; guard < 20 && !this.race.over; guard++) {
       const y = this.holders('yeti').find(y => y.pos > 0 && on(y).length); if (!y) return;
-      this.burst(y.pid, 'BONK!', `No room next to the Yeti`, 1100); this.relocate([...on(y).map(o => [o, y.pos - 1]), ...((y.stomps = (y.stomps || 0) + 1) <= 2 ? [[y, y.pos + P.yetiStep]] : [])]); }
+      this.burst(y.pid, 'BONK!', `No room next to the Yeti`, 1100); this.relocate([...on(y).map(o => [o, y.pos - 1]), [y, y.pos + P.yetiStep]]); }
   }
   target(n, r) { // where n spaces lands, leaping if Sugar Plum
     if (n <= 0 || r.key !== 'sugarplum') return r.pos + n;
-    let p = r.pos, leaps = P.plumMax;
-    while (n > 0 && p < FIN) { p++; if (p < FIN && leaps > 0 && this.live().some(o => o !== r && o.pos === p)) leaps--; else n--; }
+    let p = r.pos;
+    while (n > 0 && p < FIN) { p++; if (p >= FIN || !this.live().some(o => o !== r && o.pos === p)) n--; }
     return p;
   }
   mainMove(r, n) {
     if (this.race.over || r.finished) return;
     const from = r.pos;
     const riders = r.key === 'train' && from > 0 && n > 0 ? this.live().filter(o => o !== r && o.pos === from) : [];
-    const to = Math.max(0, Math.min(FIN, this.target(n, r)));
+    let to = Math.max(0, Math.min(FIN, this.target(n, r)));
+    // Tangled Lights: whoever tries to pass is caught and stops on that space.
+    const net = this.holders('lights').filter(o => o !== r && o.pos > from && o.pos < to).sort((a, b) => a.pos - b.pos).find(() => !this.blocked(r));
+    if (net) { to = net.pos; this.burst(net.pid, 'TANGLED!', `${this.name(r.pid)} gets caught in the lights`, 1300); }
     if (to === from) { this.note(r.pid, 'Goes nowhere!'); return; }
     const passed = n > 0 ? this.live().filter(o => o !== r && !riders.includes(o) && o.pos > from && o.pos < to).sort((a, b) => b.pos - a.pos) : [];
     if (riders.length) this.burst(r.pid, 'ALL ABOARD!', `${riders.length} riding along`, 1200);
     this.relocate([[r, to], ...riders.map(o => [o, Math.min(to, FIN - 1)])]);
     if (this.race.over) return;
     if (r.key === 'grinch' && passed.length) {
-      const hit = passed.slice(0, P.grinchMax).filter(o => !this.blocked(o));
+      const hit = passed.filter(o => !this.blocked(o));
       if (hit.length) {
         this.burst(r.pid, 'STOLEN!', `The Grinch swipes ${hit.length} space${hit.length > 1 ? 's' : ''}`, 1300);
         this.relocate([[r, r.pos + (r.finished ? 0 : hit.length)], ...hit.map(o => [o, o.pos - 1])]);
@@ -198,16 +211,15 @@ class Game {
     }
     for (const L of passed) {
       if (r.finished || this.race.over) break;
-      if (L.key === 'kevin') this.trip(r, 'BOOBY TRAP!', `${this.name(L.pid)} got ${this.name(r.pid)}`, true);
-      if (L.key === 'lights' && !L.reacted && this.trip(r, 'TANGLED!', `${this.name(r.pid)} skips a turn`, true)) { L.reacted = true; this.relocate([[L, L.pos + P.pullAhead]]); }
+      if (L.key === 'kevin' && this.trip(r, 'BOOBY TRAP!', `${this.name(L.pid)} got ${this.name(r.pid)}`, true)) this.relocate([[L, L.pos + P.kevinRun]]);
     }
     if (r.finished || this.race.over || r.pos === 0) return;
     const here = this.live().filter(o => o !== r && o.pos === r.pos);
     if (r.key === 'fruitcake') { if (here.filter(o => this.trip(o, 'SPLAT!', `Fruitcake lands on ${this.name(o.pid)}`, true)).length) this.relocate([[r, r.pos + P.cakeSlide]]); }
     else { const c = here.find(o => o.key === 'fruitcake'); if (c && this.trip(r, 'SO DENSE!', `${this.name(r.pid)} is stuck in fruitcake`, true)) this.relocate([[c, c.pos + P.cakeSlide]]); }
     if (r.finished || this.race.over) return;
-    for (const m of here.length === 1 ? this.holders('mistletoe').filter(m => !m.reacted) : []) { m.reacted = true; this.burst(m.pid, 'SMOOCH!', `Mistletoe moves ${P.mistletoe}`, 1200); this.relocate([[m, m.pos + P.mistletoe]]); if (this.race.over) return; }
-    for (const g of here.filter(o => o.key === 'ginger' && !o.reacted && !o.finished)) { g.reacted = true; this.burst(g.pid, "CAN'T CATCH ME!", `Ginger Snap runs ${P.ginger}`, 1200); this.relocate([[g, g.pos + P.ginger]]); if (this.race.over) return; }
+    for (const m of here.length === 1 ? this.holders('mistletoe') : []) { this.burst(m.pid, 'SMOOCH!', `Mistletoe moves ${P.mistletoe}`, 1200); this.relocate([[m, m.pos + P.mistletoe]]); if (this.race.over) return; }
+    for (const g of here.filter(o => o.key === 'ginger' && !o.finished)) { this.burst(g.pid, "CAN'T CATCH ME!", `Ginger Snap runs ${P.ginger}`, 1200); this.relocate([[g, g.pos + P.ginger]]); if (this.race.over) return; }
   }
 
   // ---------- turns
@@ -218,12 +230,13 @@ class Game {
       g.idx = (g.idx + 1) % g.order.length;
       const r = g.racers[g.order[g.idx]];
       if (r.finished) continue;
-      r.reacted = false; r.stomps = 0; g.turnNo++; g.tiles.clear(); this.stealPower();
+      g.turnNo++; g.tiles.clear(); this.stealPower();
       this.ev('turn', 350, { pid: r.pid });
       if (r.skip) { r.skip = false; r.grace = true; this.ev('skip', 1700, { pid: r.pid, text: 'skips this turn' }); continue; }
       r.turns++;
-      if (r.key === 'coal' && r.coal < coalMax(g.n) && this.aloneLast(r)) {
-        r.coal++; this.player(r.pid).score++; this.addExtra(r.pid, 1, 'Coal in last');
+      if (r.card === 'mystery') this.newMystery(r);
+      if (r.key === 'coal' && this.aloneLast(r)) {
+        this.player(r.pid).score++; this.addExtra(r.pid, 1, 'Coal in last');
         this.burst(r.pid, '+1 POINT', `Last place pays off for ${this.name(r.pid)}`, 1300);
       }
       if (r.key === 'santa' && this.inFirst(r) && this.live().some(o => o.key !== 'santa')) { // if Bandits copy Santa in a 2-player tie, someone has to keep going
@@ -252,24 +265,19 @@ class Game {
     if (g.step === 'favorite') return [{ id: 'favorite', label: 'Pick your favorite', targets: this.others(r) }];
     if (g.step === 'rolled') {
       const d = g.pending;
-      if (r.key === 'mrsclaus') o.push({ id: 'keep', label: `Keep the ${d.face}`, main: true }, { id: 'reroll', label: 'Reroll' });
+      if (r.key === 'mrsclaus') { o.push({ id: 'keep', label: `Move ${this.claus()}`, main: true }); if (6 + P.clausBonus - d.rerolls - 1 > this.claus()) o.push({ id: 'reroll', label: `Reroll (now -${d.rerolls + 1})` }); }
       if (r.key === 'shopper') o.push({ id: 'keep', label: `Move ${d.face}`, main: true }, { id: 'double', label: `Double to ${d.face * 2}, then rest` });
       if (r.key === 'stacker') o.push({ id: 'keep', label: `Move ${d.sum}`, main: true }, { id: 'reroll', label: `Stack! Need over ${d.face}` });
-      if (r.key === 'wisemen') {
-        o.push({ id: 'keep', label: `Move ${d.face}`, main: true });
-        if (!r.used.gold) o.push({ id: 'gold', label: `Gold: +${P.gold}` });
-        if (!r.used.frank) o.push({ id: 'frank', label: 'Frankincense: reroll' });
-      }
+      if (r.key === 'wisemen') o.push({ id: 'keep', label: `Gold: move ${d.face + P.gold}`, main: true }, { id: 'frank', label: 'Frankincense: reroll' });
       return o;
     }
     o.push({ id: 'roll', label: 'ROLL!', main: true });
     if (r.key === 'reindeer') o.push({ id: 'steady', label: `Move ${P.reindeer} instead` });
     if (r.key === 'elf' && this.live().every(x => x === r || r.pos === 0 || x.pos !== r.pos)) o.push({ id: 'sneak', label: `Sneak ${P.elf} instead` });
     if (r.key === 'tinytim' && !g.turnUsed.tim) o.push({ id: 'bless', label: `Help last place, move ${P.timSelf}` });
-    if (r.key === 'krampus' && (r.used.push || 0) < P.krampusUses) { const t = this.others(r, x => x.pos > 0); if (t.length) o.push({ id: 'push', label: `Send back ${P.krampusBack} (${P.krampusUses - (r.used.push || 0)} left)`, targets: t }); }
-    if (r.key === 'regifter' && !r.used.swap) { const t = this.others(r, x => x.pos > r.pos && x.pos - r.pos <= P.swapRange); if (t.length) o.push({ id: 'swap', label: 'Swap places', targets: t }); }
+    if (r.key === 'krampus' && !g.turnUsed.push) { const t = this.others(r, x => x.pos > 0); if (t.length) o.push({ id: 'push', label: `Send someone back ${P.krampusBack}`, targets: t }); }
+    if (r.key === 'regifter' && !g.turnUsed.swap) { const t = this.others(r, x => x.pos > r.pos && x.pos - r.pos <= P.swapRange); if (t.length) o.push({ id: 'swap', label: 'Swap places', targets: t }); }
     if (r.key === 'snowball' && !g.turnUsed.duel && r.pos > 0) { const t = this.others(r, x => Math.abs(x.pos - r.pos) <= P.duelRange); if (t.length) o.push({ id: 'duel', label: 'Snowball duel!', targets: t }); }
-    if (r.card === 'mystery' && !r.used.shake) o.push({ id: 'shake', label: 'Shake for a new power' });
     return o;
   }
   act(pid, id, target) {
@@ -290,20 +298,18 @@ class Game {
         const mv = new Map(this.live().filter(o => o.pos === low).map(o => [o, o.pos + P.timLast]));
         mv.set(r, (mv.get(r) ?? r.pos) + P.timSelf); this.relocate([...mv]); return stay();
       }
-      case 'push': r.used.push = (r.used.push || 0) + 1; if (!this.blocked(T)) { this.burst(pid, 'NAUGHTY!', `Krampus drags ${this.name(target)} back ${P.krampusBack}`, 1500); this.relocate([[T, T.pos - P.krampusBack], [r, r.pos + P.krampusSelf]]); } return stay();
-      case 'swap': r.used.swap = true; if (!this.blocked(T)) { this.burst(pid, 'REGIFTED!', `${this.name(pid)} swaps with ${this.name(target)}`, 1500); this.relocate([[r, T.pos], [T, r.pos]], false); } return stay();
+      case 'push': g.turnUsed.push = true; if (!this.blocked(T)) { this.burst(pid, 'NAUGHTY!', `Krampus drags ${this.name(target)} back ${P.krampusBack}`, 1500); this.relocate([[T, T.pos - P.krampusBack], [r, r.pos + P.krampusSelf]]); } return stay();
+      case 'swap': g.turnUsed.swap = true; if (!this.blocked(T)) { this.burst(pid, 'REGIFTED!', `${this.name(pid)} swaps with ${this.name(target)}`, 1500); this.relocate([[r, T.pos], [T, r.pos]], false); } return stay();
       case 'duel': {
-        g.turnUsed.duel = true; const a = this.d6(), b = this.d6(), w = a >= b ? r : T;
+        const a = this.d6(), b = this.d6(), w = a >= b ? r : T; if (w === T) g.turnUsed.duel = true; // keep going until I lose
         this.ev('duel', 3400, { a: pid, b: target, da: a, db: b, win: w.pid }); this.relocate([[w, w.pos + P.duelMove]]); return stay();
       }
-      case 'shake': r.used.shake = true; this.newMystery(r); g.turnUsed = {}; if (r.key === 'grandma') g.step = 'favorite'; return true;
-      case 'keep': this.resolve(r, r.key === 'stacker' ? g.pending.sum : g.pending.face, g.pending.face); return done();
+      case 'keep': this.resolve(r, r.key === 'stacker' ? g.pending.sum : r.key === 'mrsclaus' ? this.claus() : g.pending.face + (r.key === 'wisemen' ? P.gold : 0), g.pending.face); return done();
       case 'double': r.rest = true; this.burst(pid, 'SHOPPING SPREE!', `Doubled to ${g.pending.face * 2}`, 1200); this.resolve(r, g.pending.face * 2, g.pending.face); if (!r.finished) r.skip = true; r.rest = false; return done();
-      case 'gold': r.used.gold = true; this.burst(pid, 'GOLD!', `+${P.gold} to the roll`, 1100); this.resolve(r, g.pending.face + P.gold, g.pending.face); return done();
-      case 'frank': r.used.frank = true; return this.roll(r) ? done() : true;
+      case 'frank': g.turnUsed.frank = true; return this.roll(r) ? done() : true;
       case 'reroll': {
         const prev = g.pending;
-        if (r.key === 'mrsclaus') { const f = this.d6(); this.ev('roll', 1300, { pid, face: f }); const best = Math.max(f, prev.face); this.resolve(r, best + P.clausBonus, best); return done(); }
+        if (r.key === 'mrsclaus') { const f = this.d6(); this.ev('roll', 1300, { pid, face: f }); g.pending = { face: f, sum: f, rerolls: prev.rerolls + 1 }; return true; }
         const f = this.d6(); this.ev('roll', 1300, { pid, face: f });
         if (f <= prev.face) { this.burst(pid, 'CRUMBLED!', 'The cookie stack falls over', 1500); this.reactOne(f); this.relocate([[r, r.pos - P.stackFall]]); return done(); }
         g.pending = { face: f, sum: prev.sum + f };
@@ -317,17 +323,18 @@ class Game {
   roll(r) {
     const g = this.race, f = this.d6();
     this.ev('roll', 1300, { pid: r.pid, face: f });
-    g.pending = { face: f, sum: f };
-    const choice = r.key === 'mrsclaus' || r.key === 'shopper' || (r.key === 'stacker' && f < 6) || (r.key === 'wisemen' && (!r.used.gold || !r.used.frank));
+    g.pending = { face: f, sum: f, rerolls: 0 };
+    const choice = r.key === 'mrsclaus' || r.key === 'shopper' || (r.key === 'stacker' && f < 6) || (r.key === 'wisemen' && !g.turnUsed.frank);
     if (choice) { g.step = 'rolled'; return false; }
     this.resolve(r, f, f); return true;
   }
+  claus() { return Math.max(1, this.race.pending.face + P.clausBonus - this.race.pending.rerolls); }
   bonusFor(r) {
     const gm = this.live().find(o => o.key === 'grandma' && o.favorite === r.pid);
     return gm ? P.grandmaBonus : 0;
   }
   reactOne(face) {
-    for (const c of face === 1 ? this.holders('caroler').filter(c => !c.reacted && !this.race.over) : []) { c.reacted = true; this.burst(c.pid, 'FA LA LA!', `Someone rolled a 1. Caroler moves ${P.caroler}`, 1200); this.relocate([[c, c.pos + P.caroler]]); }
+    for (const c of face === 1 ? this.holders('caroler') : []) { if (this.race.over) return; this.burst(c.pid, 'FA LA LA!', `Someone rolled a 1. Caroler moves ${P.caroler}`, 1200); this.relocate([[c, c.pos + P.caroler]]); }
   }
   resolve(r, n, face) {
     const base = n, parts = [];
@@ -335,17 +342,20 @@ class Game {
     this.reactOne(face); if (this.race.over || r.finished) return;
     if (r.key === 'sleigh') { n = P.sleigh[face]; parts.push(n < 0 ? `back ${-n}` : `becomes ${n}`); }
     if (r.key === 'santa') add(P.santa, 'Santa');
+    if (r.key === 'mistletoe') add(-kissTax(this.race.n), 'lovestruck');
+    if (r.key === 'yeti') add(-P.yetiTax, 'big feet');
     if (r.key === 'frosty') { if (r.pos < P.frostyMelt) add(P.frostyUp, 'frosty'); else { const was = n; n = Math.max(1, n - P.frostyDown); if (n !== was) parts.push(`${n - was} melting`); } }
-    if (r.key === 'rudolph') add(Math.min(rudolphMax(this.race.n), Math.floor(this.live().filter(o => o.pos > r.pos).length / rudolphPer(this.race.n))), 'nose glow');
-    if (r.key === 'scrooge' && P.scrooge[r.turns]) { add(P.scrooge[r.turns], 'ghost'); this.burst(r.pid, 'BOO!', `Ghost of Christmas ${{ 2: 'Past', 4: 'Present', 6: 'Future' }[r.turns]}: +${P.scrooge[r.turns]}`, 1300); }
+    if (r.key === 'rudolph') add(Math.floor(this.live().filter(o => o.pos > r.pos).length / rudolphPer(this.race.n)), 'nose glow');
+    if (r.key === 'scrooge' && r.turns % 2 === 0) { const v = r.turns - 1; add(v, 'ghost'); this.burst(r.pid, 'BOO!', `Ghost of Christmas ${{ 2: 'Past', 4: 'Present', 6: 'Future' }[r.turns] || 'Way Future'}: +${v}`, 1300); }
     if (r.key === 'train') add(P.trainBase, 'steam');
-    if (r.key === 'train' && r.pos > 0) add(Math.min(P.trainMax, P.trainPer * this.live().filter(o => o !== r && o.pos === r.pos).length), 'passengers');
+    if (r.key === 'train' && r.pos > 0) add(P.trainPer * this.live().filter(o => o !== r && o.pos === r.pos).length, 'passengers');
     add(this.bonusFor(r), "Grandma's favorite");
     if (r.key === 'nutcracker' && face >= P.nutMin) {
       add(P.nutMarch, 'march');
       const hit = this.live().filter(o => o !== r && o.pos > 0 && Math.abs(o.pos - r.pos) <= P.nutRange).filter(o => !this.blocked(o));
       if (hit.length) { this.burst(r.pid, 'CRACK!', `${hit.length} racer${hit.length > 1 ? 's' : ''} knocked back ${P.nutBack}`, 1400); this.relocate(hit.map(o => [o, o.pos - P.nutBack])); }
     }
+    if (r.key !== 'sleigh') n = Math.max(0, n); // a penalty can stop you, but never send you backward
     if (parts.length) this.note(r.pid, parts.join(', '));
     this.mainMove(r, n);
   }
@@ -368,20 +378,19 @@ function bot(g, pid) {
   if (has('favorite')) return ['favorite', o[0].targets[0]];
   if (g.race.step === 'rolled') {
     const f = g.race.pending.face, need = FIN - r.pos;
-    if (r.key === 'mrsclaus') return [f <= 3 && f < need ? 'reroll' : 'keep'];
+    if (r.key === 'mrsclaus') return [has('reroll') && g.claus() <= 3 && g.claus() < need ? 'reroll' : 'keep'];
     if (r.key === 'shopper') return [f >= 4 && f < need ? 'double' : 'keep'];
     if (r.key === 'stacker') return [f <= 3 && g.race.pending.sum < need ? 'reroll' : 'keep'];
     if (f <= 2 && has('frank')) return ['frank'];
-    if (has('gold') && r.pos > 8) return ['gold'];
     return ['keep'];
   }
   if (has('bless')) return ['bless'];
-  if (has('push') && Math.max(...g.live().map(x => x.pos)) > 14) return ['push', has('push').targets[0]];
-  if (has('swap') && g.race.racers[has('swap').targets[0]].pos - r.pos >= 5) return ['swap', has('swap').targets[0]];
+  if (has('push')) return ['push', has('push').targets[0]];
+  if (has('swap') && g.race.racers[has('swap').targets[0]].pos - r.pos >= Math.min(3, P.swapRange)) return ['swap', has('swap').targets[0]];
   if (has('duel')) return ['duel', rnd(has('duel').targets)];
   if (has('sneak')) return ['sneak'];
   const next = g.track.tiles[r.pos + P.reindeer];
-  if (has('steady') && next !== 'TRIP' && (next || r.pos + P.reindeer >= FIN || g.rng() < .7)) return ['steady'];
+  if (has('steady') && next !== 'TRIP' && next?.[0] !== '-' && (next || r.pos + P.reindeer >= FIN || g.rng() < .7)) return ['steady'];
   return ['roll'];
 }
 module.exports = { Game, bot, FIN, RACES, TRACKS, payout };

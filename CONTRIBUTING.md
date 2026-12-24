@@ -10,7 +10,7 @@ These rules apply to everyone, people and AI agents alike.
 4. **Never trust a phone.** Check every request on the server, and pass player names through `esc()` before putting them in HTML.
 5. **Don't spoil results.** Phones must not learn an outcome before the TV has shown it.
 6. **Keep it family-friendly.** No alcohol, smoking, crude jokes or gore.
-7. **Keep it readable from a couch.** Card text is 110 characters or fewer, in plain words.
+7. **Keep it readable from a couch.** Card text is 110 characters or fewer, in plain words. "I" and "me" always mean the racer on the card. Say "skip their next turn" and "every time", so every card uses the same words.
 8. **Commit no personal information.** No real names, addresses, passwords or keys, including in tests.
 9. **Run `npm test` before every commit.** Run `npm run balance` too if you touched a power, the track or the scoring.
 
@@ -38,13 +38,17 @@ These rules apply to everyone, people and AI agents alike.
 
 `PACE` and `STEP_MS` at the top of `engine.js` set how slowly pop-ups and pieces move. Give any new event a realistic `ms`, and handle it in `play()` in `tv.html`. Otherwise the TV and phones drift apart.
 
+## Pages from an older version
+
+People leave the TV and phone pages open between versions. An old page has old drawings and can't show new screens. Every page sends its version (`v`) with each request, and the server turns away any that don't match. Send `v` with any new request, or the server will refuse it.
+
 ## Game rules to preserve
 
-- Tiles always count. Any landing on **+2**, **TRIP!** or a **star** takes effect, whether the racer rolled, was pushed, swapped or used a power. `relocate()` handles this.
+- Tiles always count. Any landing on a special space takes effect, whether the racer rolled, was pushed, swapped or used a power. `relocate()` handles this.
 - Nothing can loop. Each racer can set off each tile once per action (`race.tiles`). Keep that guard.
 - Powers don't set off other powers. Only a racer's main move triggers passing and landing effects.
 - The Wet Bandits copy the leader at the start of every turn, so two racers can hold the same power. Use `holders(key)`, which returns a list, and never assume there's only one.
-- Reactions (`reacted`) work once per round.
+- Powers have no limits per turn, round or race. If one is too strong, give it a smaller number or a cost instead of a cap.
 - A racer who has just skipped a turn can't be tripped by another racer until they finish their next one (`grace`). TRIP! tiles ignore this.
 - Use `trip()` and `relocate()` instead of setting `skip` or `pos` directly. Check `blocked()` before attacking someone, so myrrh works.
 - In random mode, everyone gets new racers every race and never the same one twice in a game (`seen`).
@@ -53,7 +57,7 @@ These rules apply to everyone, people and AI agents alike.
 
 ## Add or change a track
 
-Tracks are in `TRACKS` in `engine.js`, one per race. Each has 30 spaces, and tiles are `'+2'`, `'TRIP'` or `'STAR'`. The matching shape is in `SHAPES` in `public/tv.html`, in the same order, with 31 spots. Run `npm run balance` afterward. It plays all the tracks.
+Tracks are in `TRACKS` in `engine.js`, one per race. Each has 30 spaces, and tiles are `'+N'`, `'-N'`, `'TRIP'`, `'STAR'`, `'ROLL'` or `'SWAP'`. Moves of + and - must never lead back to where they started (there's a test). The matching shape is in `SHAPES` in `public/tv.html`, in the same order, with 31 spots. Run `npm run balance` afterward. It plays all the tracks.
 
 ## Add or change a racer
 

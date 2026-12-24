@@ -42,8 +42,8 @@ html, body { height: 100%; overflow: hidden; }
 .raceNo { width: 190px; flex: none; text-align: center; font-size: 34px; } .raceNo small { display: block; font-family: Fredoka; font-size: 20px; text-transform: none; line-height: 1.2; margin-top: 6px; color: var(--cream); }
 .tile { position: absolute; width: 92px; height: 92px; margin: -46px; border: 6px solid var(--ink); border-radius: 18px; background: var(--gold); color: var(--ink); display: grid; place-items: center; font: 25px Lilita; }
 .tile.w { background: #fff; } .tile.g { background: var(--green); font-size: 36px; } .tile.r { background: var(--red); color: #fff; } .tile.f { background: var(--gold); width: 122px; height: 122px; margin: -61px; font-size: 27px; } .tile.s { background: var(--green); width: 122px; height: 122px; margin: -61px; font-size: 40px; }
-.tile.st { background: #2b3f94; } .tile .starspot { width: 74px; } .k1 .tile:not(.w, .g, .r, .f, .s, .st) { background: #9fd8ff; } .k2 .tile:not(.w, .g, .r, .f, .s, .st) { background: #cbbcff; }
-.trackTag { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%) rotate(-1deg); display: flex; align-items: center; gap: 16px; padding: 12px 28px; font-size: 28px; white-space: nowrap; } .trackTag b { font-size: 40px; } .trackTag .starspot { width: 50px; }
+.tile.st { background: #2b3f94; } .tile .starspot { width: 74px; } .tile.bk { background: #ff8a3c; font-size: 36px; } .tile.ro { background: #7d4bd1; color: #fff; } .tile.sw { background: #ff6fb5; font-size: 23px; } .k1 .tile.p { background: #9fd8ff; } .k2 .tile.p { background: #a9ecdf; }
+.trackTag { position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%) rotate(-1deg); display: flex; align-items: center; gap: 24px; padding: 12px 26px; font-size: 23px; white-space: nowrap; } .trackTag b { font-size: 36px; } .trackTag span { display: flex; align-items: center; gap: 9px; } .trackTag .tile { position: static; margin: 0; width: 54px; height: 54px; border-width: 4px; border-radius: 12px; font-size: 17px; font-style: normal; flex: none; } .trackTag .bk, .trackTag .g { font-size: 24px; } .trackTag .sw { font-size: 15px; } .trackTag .starspot { width: 42px; }
 .tok { position: absolute; width: 86px; height: 86px; margin: -48px -43px; transition: left .22s linear, top .22s linear, scale .2s; z-index: 5; } .tok.slide { transition: left .9s, top .9s; }
 .tok .art { width: 86px; height: 86px; filter: drop-shadow(0 0 0 #fff) drop-shadow(3px 4px 0 rgba(0,0,0,.5)); } .tok i { position: absolute; left: 50%; bottom: -13px; transform: translateX(-50%); font: 700 17px/20px Fredoka; color: var(--ink); border: 3px solid var(--ink); border-radius: 99px; padding: 0 9px; white-space: nowrap; }
 .tok.cur { z-index: 9; } .tok.cur .art { animation: bob .6s ease-in-out infinite alternate; } @keyframes bob { to { transform: translateY(-9px); } } .tok.hop .art { animation: hop .12s infinite alternate; } @keyframes hop { to { transform: translateY(-22px) rotate(6deg); } } .tok.down .art { transform: rotate(90deg); animation: none; }
@@ -75,7 +75,7 @@ const P = id => S.players.find(p => p.id === id) || { name: '?', color: '#fff', 
 const RC = id => S.race?.racers.find(r => r.pid === id);
 const face = id => { const r = RC(id); return r ? (r.card) : S.lineup.find(l => l.pid === id)?.key; };
 const ord = n => ['1st', '2nd', '3rd', '4th'][n - 1] || n + 'th';
-async function hostDo(name, extra = {}) { const r = await fetch('/api/' + name, { method: 'POST', body: JSON.stringify({ tv: true, ...extra }) }).then(r => r.json()).catch(() => ({ error: 'The game server has stopped.' })); if (r.error) { $('#msg').textContent = r.error; setTimeout(() => $('#msg').textContent = '', 3000); } }
+async function hostDo(name, extra = {}) { const r = await fetch('/api/' + name, { method: 'POST', body: JSON.stringify({ v: '%V%', tv: true, ...extra }) }).then(r => r.json()).catch(() => ({ error: 'The game server has stopped.' })); if (r.old) location.reload(); if (r.error) { $('#msg').textContent = r.error; setTimeout(() => $('#msg').textContent = '', 3000); } }
 document.addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (!b) return; if (b.dataset.h === 'newgame' && !confirm('Start over? This clears all scores.')) return; hostDo(b.dataset.h, { target: b.dataset.t, mode: b.dataset.m }); });
 $('#fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 addEventListener('mousemove', () => { $('#tools').classList.add('show'); clearTimeout(window.tt); window.tt = setTimeout(() => $('#tools').classList.remove('show'), 2500); });
@@ -95,8 +95,10 @@ function road() {
   const d = 'M' + pts.map(p => p.join(' ')).join('L');
   return `<svg class="road" viewBox="0 0 1600 900" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="${d}" stroke="#111" stroke-width="42"/><path d="${d}" stroke="#fff6e0" stroke-width="29"/></svg>`;
 }
-function board() { pts = ALL[S.track.no]; return `<div class="track k${S.track.no}">` + road() + pts.map(([x, y], i) => { const t = S.track.tiles[i]; const c = i === 0 ? 's' : i === S.fin ? 'f' : t === '+2' ? 'g' : t === 'STAR' ? 'st' : t ? 'r' : i % 2 ? '' : 'w'; return `<div class="tile ${c}" data-i="${i}" style="left:${x}px;top:${y}px;transform:rotate(${tilt(i)}deg)">${i === 0 ? 'GO!' : i === S.fin ? 'FINISH' : t === 'TRIP' ? 'TRIP!' : t === 'STAR' ? star() : t || ''}</div>`; }).join('') + '</div>'; }
-const trackTag = () => `<div class="trackTag card"><b class="big">${esc(S.track.name)}</b>${Object.values(S.track.tiles).includes('STAR') ? `${star()}<span>Land on a star for 1 point</span>` : ''}</div>`;
+const kind = t => t[0] === '+' ? 'g' : t[0] === '-' ? 'bk' : { STAR: 'st', ROLL: 'ro', SWAP: 'sw' }[t] || 'r';
+const LEGEND = { STAR: '1 point', '+2': 'Zoom ahead', '-4': 'Slide back', ROLL: 'Move again', SWAP: 'Trade places', TRIP: 'Skip a turn' };
+function board() { pts = ALL[S.track.no]; return `<div class="track k${S.track.no}">` + road() + pts.map(([x, y], i) => { const t = S.track.tiles[i]; const c = i === 0 ? 's' : i === S.fin ? 'f' : t ? kind(t) : i % 2 ? 'p' : 'w'; return `<div class="tile ${c}" data-i="${i}" style="left:${x}px;top:${y}px;transform:rotate(${tilt(i)}deg)">${i === 0 ? 'GO!' : i === S.fin ? 'FINISH' : t === 'STAR' ? star() : /[A-Z]/.test(t) ? t + '!' : t || ''}</div>`; }).join('') + '</div>'; }
+const trackTag = () => `<div class="trackTag card"><b class="big">${esc(S.track.name)}</b>${Object.entries(LEGEND).filter(([t]) => Object.values(S.track.tiles).includes(t)).map(([t, d]) => `<span><i class="tile ${kind(t)}">${t === 'STAR' ? star() : t}</i>${d}</span>`).join('')}</div>`;
 function place() {
   const g = {}; for (const r of S.race.racers) (g[pos[r.pid]] ||= []).push(r.pid);
   for (const [p, ids] of Object.entries(g)) { const n = ids.length, cols = n <= 1 ? 1 : n <= 4 ? 2 : 4, rows = Math.ceil(n / cols), sc = n === 1 ? 1 : n <= 2 ? .82 : n <= 4 ? .68 : .55, dx = n <= 4 ? 52 : 42, dy = n <= 4 ? 46 : 40;
@@ -153,11 +155,12 @@ async function play(e) {
     for (let i = 1; i <= far; i++) { for (const m of e.list) if (i <= Math.abs(m.to - m.from)) pos[m.pid] = m.from + i * Math.sign(m.to - m.from); place(); sfx.hop(i); await wait(e.step); }
     e.list.forEach(m => { el(m.pid)?.classList.remove('hop'); const c = document.querySelector(`.pc[data-p="${m.pid}"] em`); if (c) c.textContent = m.to ? 'Space ' + m.to : 'At start'; });
   }
-  if (e.t === 'burst') { const bad = /TRIP|SKIP|TANGLED|DENSE|SPLAT|CRUMBLED|BONK|COOKIE|TRAP/.test(e.title); if (/TRIP|TANGLED|DENSE|SPLAT|TRAP/.test(e.title)) el(e.pid)?.classList.add('down'); bad ? sfx.bad() : sfx.burst(); over.innerHTML = `<div class="boom">${starburst(bad ? '#d7192d' : '#1f9d5b')}${art(face(e.pid))}<h1 class="big" style="font-size:${Math.min(92, 1100 / e.title.length)}px">${esc(e.title)}</h1><p>${esc(e.sub)}</p></div>`; }
+  if (e.t === 'burst') { const bad = /TRIP|SKIP|TANGLED|DENSE|SPLAT|CRUMBLED|BONK|COOKIE|TRAP/.test(e.title); if (/TRIP|DENSE|SPLAT|TRAP/.test(e.title)) el(e.pid)?.classList.add('down'); bad ? sfx.bad() : sfx.burst(); over.innerHTML = `<div class="boom">${starburst(bad ? '#d7192d' : '#1f9d5b')}${art(face(e.pid))}<h1 class="big" style="font-size:${Math.min(92, 1100 / e.title.length)}px">${esc(e.title)}</h1><p>${esc(e.sub)}</p></div>`; }
+  if (e.t === 'intro') { sfx.win(); over.innerHTML = `<div class="boom">${starburst('#1f9d5b')}<p>Race ${S.raceNo}</p><h1 class="big" style="font-size:84px;white-space:normal;max-width:620px">${esc(e.name)}!</h1></div>`; }
   if (e.t === 'star') { [784, 988, 1319].forEach((f, i) => tone(f, i * .09, .16, 'triangle', .14)); const s = document.querySelector(`.tile[data-i="${e.at}"] .starspot`); s?.animate([{ transform: 'none' }, { transform: 'scale(1.9) rotate(180deg)' }, { transform: 'rotate(360deg)' }], 900); float(e.pid, '+1 point!'); const c = document.querySelector(`.pc[data-p="${e.pid}"]`); if (c) { c.querySelector('u')?.remove(); c.insertAdjacentHTML('beforeend', starTag(e.stars)); } }
   if (e.t === 'finish') { sfx.win(); over.innerHTML = `<div class="boom">${starburst('#ffc93c')}${art(face(e.pid))}<h1 class="big" style="color:#fff6e0">${ord(e.place)} place!</h1><p>${esc(P(e.pid).name)}</p></div>`; }
   if (e.t === 'duel') { sfx.roll(); const side = (id, d) => `<div class="${e.win === id ? '' : 'lose'}">${art(face(id))}${die(d, 'roll')}${esc(P(id).name)}</div>`; over.innerHTML = `<div class="boom">${starburst('#4aa8ff')}<h1 class="big">Snowball duel!</h1><div class="duo">${side(e.a, e.da)}${side(e.b, e.db)}</div><p>${esc(P(e.win).name)} moves 2</p></div>`; }
-  if (e.t === 'luther') { const win = e.face === 6; sfx.roll(); over.innerHTML = `<div class="boom">${starburst(win ? '#ffc93c' : '#4aa8ff')}${art(face(e.pid))}<h1 class="big" style="color:#fff6e0;font-size:74px">Skip to 2nd?</h1><div style="position:relative;width:130px">${die(e.face, 'roll')}</div><p style="margin-top:14px">${win ? `A 6! ${esc(P(e.pid).name)} takes 2nd!` : `${esc(P(e.pid).name)} needed a 6`}</p></div>`; setTimeout(() => win ? sfx.win() : sfx.bad(), 700); }
+  if (e.t === 'luther') { const win = e.face === 6; sfx.roll(); over.innerHTML = `<div class="boom">${starburst(win ? '#ffc93c' : '#4aa8ff')}${art(face(e.pid))}<h1 class="big" style="color:#fff6e0;font-size:74px">Finish ${ord(e.place)}?</h1><div style="position:relative;width:130px">${die(e.face, 'roll')}</div><p style="margin-top:14px">${win ? `A 6! ${esc(P(e.pid).name)} finishes ${ord(e.place)}!` : `${esc(P(e.pid).name)} needed a 6`}</p></div>`; setTimeout(() => win ? sfx.win() : sfx.bad(), 700); }
   if (e.t === 'note' || e.t === 'skip') { float(e.pid, e.text); if (e.t === 'skip') sfx.bad(); }
   await rest(); over.innerHTML = '';
 }
@@ -169,13 +172,13 @@ async function pump() {
       if (m.type === 'state') { if (m.v !== '%V%') return location.reload(); const had = S?.players.length || 0; S = m; render(); if (m.phase === 'lobby' && m.players.length > had) sfx.join(); const taken = m.draft?.pool.filter(c => c.owner).length || 0; if (taken > drafted) sfx.burst(); drafted = taken; if (m.deadline > 0) timer(m.deadline, total); }
       if (m.type === 'events' && S) { speed = m.speed; timer(0); for (const e of m.list) if ($('.strip')) await play(e); }
       if (m.type === 'timer') { total = m.ms; timer(m.ms); } if (m.type === 'paused') { $('#pauseB').textContent = m.paused ? 'Resume' : 'Pause'; if (m.paused) timer(0); $('#msg').textContent = m.paused ? 'Paused' : ''; }
-    } catch (err) { console.error(err); }
+    } catch (err) { console.error(err); $('#msg').textContent = 'Something went wrong on this screen. Refresh the page to carry on.'; }
   }
   running = false;
 }
 let total = 0, drafted = 0;
 function timer(ms, of = ms) { const t = $('#timer'); if (!t) return; t.getAnimations().forEach(a => a.cancel()); if (ms) t.animate([{ transform: `scaleX(${Math.min(1, ms / (of || ms))})` }, { transform: 'scaleX(0)' }], { duration: ms, fill: 'forwards' }); }
-const es = new EventSource('/events?tv=1');
+const es = new EventSource('/events?tv=1&v=%V%');
 es.onmessage = e => { const m = JSON.parse(e.data); if (m.type === 'reset') { q = []; over.innerHTML = ''; layoutKey = ''; } else { q.push(m); } pump(); };
 es.onerror = () => { $('#msg').textContent = 'Lost the game server. Is it still running?'; }; es.onopen = () => { $('#msg').textContent = ''; };
 </script></body></html>
