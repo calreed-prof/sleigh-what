@@ -1,11 +1,14 @@
 const { P, R, rudolphPer, grandmaPts, kissTax } = require('./racers');
 const FIN = 30, RACES = 3;
-// One track per race, in this order. '+2' and '-4' move you, STAR scores a point, TRIP skips your next turn,
+// Players vote for one of these before each race. '+2' and '-4' move you, STAR scores a point, TRIP skips your next turn,
 // ROLL rolls the die and moves you again, and SWAP trades places with a random racer. Each track's shape is drawn by the function of the same number in tv.html.
 const TRACKS = [
-  { name: 'Candy Cane Lane', tiles: { 5: '+2', 9: 'TRIP', 13: '+2', 18: 'TRIP', 22: '+2', 26: 'TRIP' } },
-  { name: 'Rooftop Rumble', tiles: { 4: 'STAR', 6: '-4', 8: 'ROLL', 10: 'STAR', 12: '+4', 14: 'TRIP', 15: 'SWAP', 17: '-4', 19: 'STAR', 21: '+2', 26: '-4' } },
-  { name: 'Avalanche Alley', tiles: { 3: '+2', 6: '-4', 8: 'STAR', 10: 'SWAP', 13: 'ROLL', 16: '+4', 18: '-4', 19: 'TRIP', 22: 'SWAP', 25: 'STAR', 27: '-4', 29: '-4' } },
+  { name: 'Candy Cane Lane', about: 'The calm one. A few zooms and trips.', tiles: { 5: '+2', 9: 'TRIP', 13: '+2', 18: 'TRIP', 22: '+2', 26: 'TRIP' } },
+  { name: 'Rooftop Rumble', about: 'A bit of everything.', tiles: { 4: 'STAR', 6: '-4', 8: 'ROLL', 10: 'STAR', 12: '+4', 14: 'TRIP', 15: 'SWAP', 17: '-4', 19: 'STAR', 21: '+2', 26: '-4' } },
+  { name: 'Avalanche Alley', about: 'A wild ride, right up to the finish.', tiles: { 3: '+2', 6: '-4', 8: 'STAR', 10: 'SWAP', 13: 'ROLL', 16: '+4', 18: '-4', 19: 'TRIP', 22: 'SWAP', 25: 'STAR', 27: '-4', 29: '-4' } },
+  { name: 'Northern Lights', about: 'The most stars to collect.', tiles: { 4: 'STAR', 8: 'STAR', 11: '-4', 13: 'STAR', 16: '+2', 19: 'STAR', 21: 'TRIP', 24: 'STAR', 27: '-4' } },
+  { name: 'Toy Shop Shuffle', about: 'Bonus rolls and surprise swaps.', tiles: { 3: 'ROLL', 6: 'SWAP', 9: '+2', 12: 'SWAP', 14: 'ROLL', 17: 'SWAP', 20: '-4', 22: 'ROLL', 24: 'SWAP', 27: 'TRIP' } },
+  { name: 'Slippery Pond', about: 'Zoom ahead or slide back. No stars.', tiles: { 2: '+4', 5: '-4', 8: '+2', 11: '-4', 14: '+4', 16: 'TRIP', 19: '-4', 21: '+4', 24: '-4', 27: '-4' } },
 ];
 // How long things stay on screen. Raise PACE for slower pop-ups, STEP_MS for slower pieces.
 const PACE = 1.6, STEP_MS = 240;
@@ -16,7 +19,7 @@ function payout(n, race) {
   return n === 2 ? row.slice(0, 1) : row;
 }
 class Game {
-  constructor(rng = Math.random) { this.rng = rng; this.phase = 'lobby'; this.players = []; this.raceNo = 0; this.hands = {}; this.picks = {}; this.predictions = {}; this.race = null; this.results = null; this.mode = 'random'; this.draft = null; }
+  constructor(rng = Math.random) { this.rng = rng; this.phase = 'lobby'; this.players = []; this.raceNo = 0; this.hands = {}; this.picks = {}; this.predictions = {}; this.race = null; this.results = null; this.mode = 'random'; this.draft = null; this.map = 0; this.played = []; this.votes = {}; this.voted = null; }
   // ---------- helpers
   rand(n) { return Math.floor(this.rng() * n); }
   shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = this.rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -36,7 +39,7 @@ class Game {
     if (lamp) this.note(r.pid, 'Dazzled by the lamp!', 500);
     return lamp ? 1 : this.d6();
   }
-  get track() { return TRACKS[(Math.max(1, this.raceNo) - 1) % TRACKS.length]; }
+  get track() { return TRACKS[this.map]; }
   inFirst(r) { return r.pos > 0 && !this.race.places.length && this.live().every(o => o.pos <= r.pos); }
   aloneLast(r) { return this.live().length > 1 && this.live().every(o => o === r || o.pos > r.pos); }
 
@@ -49,7 +52,7 @@ class Game {
     if (this.phase !== 'lobby' && this.mode === 'draft') this.fillTeams(); // random mode deals them in at the next race
     return null;
   }
-  removePlayer(id) { this.players = this.players.filter(p => p.id !== id); }
+  removePlayer(id) { this.players = this.players.filter(p => p.id !== id); delete this.votes[id]; }
   // Random mode: everyone is dealt new racers for every race.
   // Draft mode: everyone owns racers for the whole game and races each of them once.
   // 36 or more racers cover three each for a full game of 12. With fewer, big groups get
@@ -59,7 +62,8 @@ class Game {
   free() { return Object.keys(R).filter(k => !this.owner(k)); }
   begin() {
     this.players.forEach(p => { p.team = []; p.raced = []; p.seen = []; });
-    if (this.mode !== 'draft') return this.deal();
+    this.played = [];
+    if (this.mode !== 'draft') return this.openVote();
     const base = this.shuffle(this.players.map(p => p.id)), rounds = this.teamSize(), order = [];
     for (let r = 0; r < rounds; r++) order.push(...(r % 2 ? base.slice().reverse() : base)); // snake: 1-2-3, 3-2-1, 1-2-3
     this.draft = { order, at: 0, rounds, n: base.length, size: rounds }; this.phase = 'draft';
@@ -68,7 +72,7 @@ class Game {
   draftPick(id, key) {
     if (this.drafter() !== id || !Object.hasOwn(R, key) || this.owner(key)) return false;
     this.player(id).team.push(key); this.draft.at++;
-    if (this.draft.at >= this.draft.order.length) this.deal();
+    if (this.draft.at >= this.draft.order.length) this.openVote();
     return true;
   }
   autoDraft() { const f = this.free(); return this.draftPick(this.drafter(), f[this.rand(f.length)]); }
@@ -91,6 +95,17 @@ class Game {
     if (this.phase === 'draft') deck = deck.slice(this.draft.order.length - this.draft.at); // leave enough for the draft
     for (let k = 0; k < size; k++) for (const p of without) if (deck.length) (p.team ||= []).push(deck.pop());
     for (const p of without) p.raced ||= [];
+  }
+  // Before each race, everyone votes for a track that hasn't been raced this game. A tie is settled at random.
+  openVote() { this.phase = 'vote'; this.votes = {}; this.voted = null; this.picks = {}; this.predictions = {}; this.hands = {}; this.race = null; }
+  maps() { return TRACKS.map((_, i) => i).filter(i => !this.played.includes(i)); }
+  vote(id, map) { if (this.phase === 'vote' && this.player(id) && this.maps().includes(map)) { this.votes[id] = map; return true; } return false; }
+  closeVote() {
+    if (this.phase !== 'vote') return;
+    const cast = Object.values(this.votes), tally = i => cast.filter(v => v === i).length, most = Math.max(...this.maps().map(tally)), top = this.maps().filter(i => tally(i) === most);
+    this.map = top[this.rand(top.length)]; this.played.push(this.map);
+    this.voted = { votes: most, of: cast.length, tie: top.length > 1 };
+    this.deal();
   }
   deal() {
     this.raceNo++; this.phase = 'pick'; this.picks = {}; this.predictions = {}; this.hands = {}; this.race = null;
@@ -440,7 +455,7 @@ class Game {
     for (const p of this.players) rows.push({ pid: p.id, gained: g.extras[p.id] || [] });
     this.results = rows; this.phase = this.raceNo >= RACES ? 'final' : 'results';
   }
-  resetForNewGame() { this.players.forEach(p => { p.score = 0; p.team = []; p.raced = []; p.seen = []; }); this.picks = {}; this.hands = {}; this.predictions = {}; this.draft = null; this.raceNo = 0; this.phase = 'lobby'; this.race = null; this.results = null; }
+  resetForNewGame() { this.players.forEach(p => { p.score = 0; p.team = []; p.raced = []; p.seen = []; }); this.picks = {}; this.hands = {}; this.predictions = {}; this.draft = null; this.raceNo = 0; this.phase = 'lobby'; this.race = null; this.results = null; this.map = 0; this.played = []; this.votes = {}; this.voted = null; }
 }
 // A sensible player, used for balance testing.
 function bot(g, pid) {

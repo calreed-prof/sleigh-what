@@ -42,19 +42,21 @@ function draftView() {
   if (game.phase !== 'draft') return null; const d = game.draft;
   return { current: game.drafter(), next: d.order.slice(d.at, d.at + 9), round: Math.floor(d.at / d.n) + 1, rounds: d.rounds, pool: Object.keys(R).map(k => ({ ...card(k), owner: game.owner(k) })) };
 }
-const ready = () => game.phase === 'pick' ? Object.keys(game.picks) : game.phase === 'reveal' ? Object.keys(game.predictions) : [];
+// Only the TV shows who voted for what. Phones just get the choices.
+const mapView = () => game.phase === 'vote' ? game.maps().map(no => ({ no, ...TRACKS[no] })) : [];
+const ready = () => game.phase === 'vote' ? Object.keys(game.votes) : game.phase === 'pick' ? Object.keys(game.picks) : game.phase === 'reveal' ? Object.keys(game.predictions) : [];
 function common() {
-  return { v: VERSION, phase: game.phase, track: { no: TRACKS.indexOf(game.track), ...game.track }, raceNo: game.raceNo, races: RACES, paused, mode: game.mode, teamSize: game.teamSize(), draft: draftView(), ready: ready(), players: game.players.map(p => ({ id: p.id, name: p.name, color: p.color, score: p.score, online: online(p.id) })), race: raceView(), results: game.results, vip: vip() };
+  return { v: VERSION, phase: game.phase, track: { no: TRACKS.indexOf(game.track), ...game.track }, maps: mapView(), raceNo: game.raceNo, races: RACES, paused, mode: game.mode, teamSize: game.teamSize(), draft: draftView(), ready: ready(), players: game.players.map(p => ({ id: p.id, name: p.name, color: p.color, score: p.score, online: online(p.id) })), race: raceView(), results: game.results, vip: vip() };
 }
 function tvState() {
   const url = `http://${lanIP()}:${PORT}`;
-  return { type: 'state', ...common(), url, qr: qr(url), fin: FIN, deadline: deadline ? deadline - Date.now() : 0,
+  return { type: 'state', ...common(), votes: game.votes, voted: game.voted, url, qr: qr(url), fin: FIN, deadline: deadline ? deadline - Date.now() : 0,
     lineup: ['reveal', 'race'].includes(game.phase) ? Object.entries(game.picks).filter(([id]) => game.player(id)).map(([pid, k]) => ({ pid, ...card(k) })) : [] };
 }
 function phoneState(id) {
   const p = game.player(id); if (!p) return GONE;
   const busy = Date.now() < busyUntil;
-  return { type: 'state', ...common(), me: id, busy, isVip: vip() === id, team: p.team.map(k => ({ ...card(k), raced: p.raced.includes(k) })), hand: game.phase === 'pick' ? (game.hands[id] || []).map(card) : [], picked: game.picks[id] || null,
+  return { type: 'state', ...common(), me: id, busy, isVip: vip() === id, team: p.team.map(k => ({ ...card(k), raced: p.raced.includes(k) })), hand: game.phase === 'pick' ? (game.hands[id] || []).map(card) : [], picked: game.picks[id] || null, vote: game.votes[id] ?? null,
     prediction: game.predictions[id] || null, lineup: ['reveal', 'race'].includes(game.phase) ? Object.entries(game.picks).filter(([i]) => game.player(i)).map(([pid, k]) => ({ pid, ...card(k) })) : [],
     options: busy || paused ? [] : game.options(id), rolled: game.race?.step === 'rolled' ? game.race.pending : null };
 }
@@ -98,15 +100,16 @@ function advance(fromTV) {
   if (Date.now() < busyUntil) return 'Wait for the TV to catch up.';
   if (game.phase === 'lobby') { if (game.players.length < 2) return 'You need at least 2 players.'; game.begin(); }
   else if (game.phase === 'draft') { if (!fromTV) return 'Let them choose!'; game.autoDraft(); }
+  else if (game.phase === 'vote') game.closeVote();
   else if (game.phase === 'pick') game.reveal();
   else if (game.phase === 'reveal') { sent = 0; game.startRace(); }
-  else if (game.phase === 'results') game.deal();
+  else if (game.phase === 'results') game.openVote();
   else if (game.phase === 'final') game.resetForNewGame();
   else return 'Not right now.';
   sync(); return null;
 }
 function checkReady() {
-  const need = Object.keys(game.phase === 'pick' ? game.hands : game.picks).filter(id => game.player(id) && online(id));
+  const need = (game.phase === 'vote' ? game.players.map(p => p.id) : Object.keys(game.phase === 'pick' ? game.hands : game.picks)).filter(id => game.player(id) && online(id));
   if (need.length && need.every(id => ready().includes(id))) { const ph = game.phase, no = game.raceNo; setTimeout(() => { if (game.phase === ph && game.raceNo === no) advance(); }, 1200 * SPEED); }
 }
 const mine = () => Object.values(os.networkInterfaces()).flat().map(a => a.address);
@@ -121,6 +124,7 @@ const api = {
     secrets.set(token, id); sync2(); return { ok: true, token };
   },
   draft(b, id) { if (paused) return { error: 'The game is paused.' }; if (!game.draftPick(id, String(b.key))) return { error: game.drafter() === id ? 'That racer is taken.' : "It's not your pick yet." }; sync(); return { ok: true }; },
+  vote(b, id) { if (!game.vote(id, b.map)) return { error: "You can't vote for that map." }; sync2(); checkReady(); return { ok: true }; },
   pick(b, id) { if (!game.pick(id, b.key)) return { error: 'Too late!' }; sync2(); checkReady(); return { ok: true }; },
   predict(b, id) { if (!game.predict(id, b.target)) return { error: "You can't pick that racer." }; sync2(); checkReady(); return { ok: true }; },
   act(b, id) { if (paused || Date.now() < busyUntil) return { error: 'Hang on a second!' }; if (!game.act(id, b.id, b.target)) return { error: "It's not time for that." }; sync(); return { ok: true }; },

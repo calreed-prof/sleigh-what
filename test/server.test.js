@@ -23,6 +23,7 @@ async function phone(s, name, errors) {
         if (m.phase === 'final') return m;
         const step = m.phase + m.raceNo;
         if (m.phase === 'draft' && m.draft.current === m.me) send('draft', { key: pick(m.draft.pool.filter(c => !c.owner)).key });
+        if (m.phase === 'vote' && m.vote === null && done !== step) { done = step; assert.ok(!('votes' in m)); send('vote', { map: pick(m.maps).no }); }
         if (m.phase === 'pick' && !m.picked && done !== step) { done = step; send('pick', { key: pick(m.hand).key }); }
         if (m.phase === 'reveal' && done !== step) { done = step; send('predict', { target: pick(m.lineup.filter(l => l.pid !== m.me)).pid }); }
         if (m.phase === 'results' && m.isVip && done !== step) { done = step; send('advance'); }
