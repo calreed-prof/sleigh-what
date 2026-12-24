@@ -1,7 +1,7 @@
 // Fast checks on the rules engine. Run everything with: npm test
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path');
-const { Game, bot, FIN, payout } = require('../engine');
+const { Game, bot, FIN, TRACKS, payout } = require('../engine');
 const { R } = require('../racers');
 
 function race(keys, positions = []) {
@@ -124,4 +124,35 @@ test('Luther takes 2nd on a 6, and only on a 6', () => {
 });
 test('Luther gets no roll when he wins himself', () => {
   const g = race(['luther', 'santa', 'coal'], [28, 4, 10]); g.mainMove(at(g, 0), 4); assert.ok(!g.race.events.some(e => e.t === 'luther'));
+});
+test('random mode deals everyone new racers for every race', () => {
+  for (let n = 2; n <= 12; n++) for (let i = 0; i < 60; i++) {
+    const g = lobby(n, 'random'); g.begin();
+    for (let r = 1; r <= 3; r++) {
+      const all = g.players.flatMap(p => g.hands[p.id]); assert.equal(new Set(all).size, all.length);
+      assert.ok(g.players.every(p => g.hands[p.id].length === (n <= 10 ? 3 : 2)));
+      playRace(g); if (r < 3) g.deal();
+    }
+    for (const p of g.players) assert.equal(new Set(p.seen).size, p.seen.length, `${n} players: repeat`);
+  }
+});
+test('someone joining a random game mid-race gets racers for the next one', () => {
+  const g = lobby(10, 'random'); g.begin(); assert.equal(g.addPlayer('late', 'Late'), null); playRace(g); g.deal();
+  assert.equal(g.hands.late.length, 2); assert.equal(new Set(g.players.flatMap(p => p.team)).size, 22);
+});
+test('each race has its own track, and only the new ones have stars', () => {
+  assert.equal(TRACKS.length, 3); const stars = TRACKS.map(t => Object.values(t.tiles).filter(x => x === 'STAR').length);
+  assert.equal(stars[0], 0); assert.ok(stars[1] && stars[2]);
+  for (const t of TRACKS) for (const [k, v] of Object.entries(t.tiles)) assert.ok(k > 0 && k < FIN && ['+2', 'TRIP', 'STAR'].includes(v));
+});
+test('landing on a star scores 1 point, by roll or by push, and passing one does not', () => {
+  const g = race(['santa', 'krampus'], [1, 3]); g.raceNo = 2; // stars at 4, 11, 18, 25
+  g.mainMove(at(g, 0), 3); assert.equal(g.player('p0').score, 1);
+  g.race.tiles.clear(); g.mainMove(at(g, 0), 8); assert.equal(g.player('p0').score, 1);
+  g.race.tiles.clear(); g.relocate([[at(g, 0), 11]]); assert.equal(g.player('p0').score, 2);
+  assert.deepEqual(g.race.extras.p0, [{ pts: 2, why: 'Star spots' }]); assert.equal(at(g, 0).stars, 2);
+});
+test('Santa and Bandits copying him cannot both sit out forever', () => {
+  const g = race(['santa', 'bandits'], [9, 9]); g.race.idx = 1; g.nextTurn();
+  assert.equal(at(g, 1).key, 'santa'); assert.ok(g.options('p0').some(o => o.id === 'roll'));
 });

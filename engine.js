@@ -1,6 +1,11 @@
 const { P, R, rudolphPer, rudolphMax, grandmaPts, coalMax } = require('./racers');
 const FIN = 30, RACES = 3;
-const TILES = { 5: '+2', 9: 'TRIP', 13: '+2', 18: 'TRIP', 22: '+2', 26: 'TRIP' };
+// One track per race, in this order. Each track's shape is drawn by the function of the same number in tv.html.
+const TRACKS = [
+  { name: 'Candy Cane Lane', tiles: { 5: '+2', 9: 'TRIP', 13: '+2', 18: 'TRIP', 22: '+2', 26: 'TRIP' } },
+  { name: 'Starry Rooftops', tiles: { 4: 'STAR', 7: '+2', 11: 'STAR', 15: 'TRIP', 18: 'STAR', 21: '+2', 25: 'STAR', 28: 'TRIP' } },
+  { name: 'Blizzard Pass', tiles: { 3: '+2', 6: 'TRIP', 8: 'STAR', 12: 'TRIP', 14: 'STAR', 17: '+2', 20: 'STAR', 23: 'TRIP', 27: 'STAR' } },
+];
 // How long things stay on screen. Raise PACE for slower pop-ups, STEP_MS for slower pieces.
 const PACE = 1.6, STEP_MS = 240;
 const COLORS = ['#ff5a5f', '#ffc93c', '#4cc47a', '#4aa8ff', '#ff8fc7', '#ff9340', '#a98bff', '#35d6d0', '#c6e84a', '#f3f3f3', '#c98a5a', '#9fb4c7'];
@@ -23,27 +28,29 @@ class Game {
   // Two racers can hold one power, because the Wet Bandits copy the leader.
   holders(key) { return this.live().filter(r => r.key === key); }
   d6() { return 1 + this.rand(6); }
+  get track() { return TRACKS[(Math.max(1, this.raceNo) - 1) % TRACKS.length]; }
   inFirst(r) { return r.pos > 0 && !this.race.places.length && this.live().every(o => o.pos <= r.pos); }
   aloneLast(r) { return this.live().length > 1 && this.live().every(o => o === r || o.pos > r.pos); }
 
   // ---------- lobby and race setup
   addPlayer(id, name) {
     if (this.players.length >= 12) return 'The game is full (12 players).';
-    if (this.phase !== 'lobby' && this.free().length - (this.phase === 'draft' ? this.draft.order.length - this.draft.at : 0) < 1) return 'Every racer is taken. Join the next game!';
+    if (this.phase !== 'lobby' && this.mode === 'draft' && this.free().length - (this.phase === 'draft' ? this.draft.order.length - this.draft.at : 0) < 1) return 'Every racer is taken. Join the next game!';
     const used = this.players.map(p => p.color);
     this.players.push({ id, name, color: COLORS.find(c => !used.includes(c)), score: 0, team: [], raced: [] });
-    if (this.phase !== 'lobby') this.fillTeams();
+    if (this.phase !== 'lobby' && this.mode === 'draft') this.fillTeams(); // random mode deals them in at the next race
     return null;
   }
   removePlayer(id) { this.players = this.players.filter(p => p.id !== id); }
-  // Teams: everyone owns racers for the whole game and races each of them once.
+  // Random mode: everyone is dealt new racers for every race.
+  // Draft mode: everyone owns racers for the whole game and races each of them once.
   // 31 racers cover three each for up to 10 players. Bigger groups get two each,
   // and choose either one again for the last race.
   teamSize(n = this.players.length) { return Math.min(RACES, Math.floor(Object.keys(R).length / Math.max(1, n))); }
   owner(key) { return this.players.find(p => p.team?.includes(key))?.id || null; }
   free() { return Object.keys(R).filter(k => !this.owner(k)); }
   begin() {
-    this.players.forEach(p => { p.team = []; p.raced = []; });
+    this.players.forEach(p => { p.team = []; p.raced = []; p.seen = []; });
     if (this.mode !== 'draft') return this.deal();
     const base = this.shuffle(this.players.map(p => p.id)), rounds = this.teamSize(), order = [];
     for (let r = 0; r < rounds; r++) order.push(...(r % 2 ? base.slice().reverse() : base)); // snake: 1-2-3, 3-2-1, 1-2-3
@@ -57,7 +64,18 @@ class Game {
     return true;
   }
   autoDraft() { const f = this.free(); return this.draftPick(this.drafter(), f[this.rand(f.length)]); }
-  // Gives racers to anyone without a team: everyone in random mode, or someone who joined late.
+  // New racers for everybody, never one the same player has already been dealt this game.
+  dealRandom() {
+    const size = this.teamSize(), deck = this.shuffle(Object.keys(R)), who = this.players.flatMap(p => Array(size).fill(p));
+    const ok = (i, k) => i >= who.length || !who[i].seen?.includes(k);
+    for (let i = 0; i < who.length; i++) {
+      if (ok(i, deck[i])) continue;
+      const swaps = deck.map((_, j) => j).filter(j => ok(i, deck[j]) && ok(j, deck[i])); // trade with someone, or with the leftovers
+      if (swaps.length) { const j = swaps[this.rand(swaps.length)]; [deck[i], deck[j]] = [deck[j], deck[i]]; }
+    }
+    this.players.forEach((p, i) => { p.team = deck.slice(i * size, (i + 1) * size); p.raced ||= []; (p.seen ||= []).push(...p.team); });
+  }
+  // Draft mode: gives racers to someone who joined late.
   fillTeams() {
     const drafting = this.phase === 'draft' ? this.draft.order : [];
     const without = this.players.filter(p => !p.team?.length && !drafting.includes(p.id)), size = this.draft?.size || this.teamSize();
@@ -68,9 +86,9 @@ class Game {
   }
   deal() {
     this.raceNo++; this.phase = 'pick'; this.picks = {}; this.predictions = {}; this.hands = {}; this.race = null;
-    this.fillTeams();
+    if (this.mode === 'draft') this.fillTeams(); else this.dealRandom();
     for (const p of this.players) {
-      const fresh = p.team.filter(k => !p.raced.includes(k));
+      const fresh = this.mode === 'draft' ? p.team.filter(k => !p.raced.includes(k)) : p.team;
       this.hands[p.id] = fresh.length ? fresh : p.team.slice();
       if (this.hands[p.id].length === 1) this.picks[p.id] = this.hands[p.id][0];
     }
@@ -85,7 +103,7 @@ class Game {
   startRace() {
     const ids = this.shuffle(Object.keys(this.picks).filter(id => this.player(id)));
     this.race = { order: ids, n: ids.length, idx: -1, racers: {}, step: null, places: [], events: [], over: false, pay: payout(ids.length, this.raceNo), extras: {}, turnNo: 0, tiles: new Set() };
-    for (const id of ids) this.race.racers[id] = { pid: id, card: this.picks[id], key: this.picks[id], pos: 0, skip: false, grace: false, finished: false, turns: 0, used: {}, reacted: false, coal: 0 };
+    for (const id of ids) this.race.racers[id] = { pid: id, card: this.picks[id], key: this.picks[id], pos: 0, skip: false, grace: false, finished: false, turns: 0, used: {}, reacted: false, coal: 0, stars: 0 };
     for (const id of ids) (this.player(id).raced ||= []).push(this.picks[id]);
     for (const r of this.live()) if (r.card === 'mystery') this.newMystery(r);
     this.phase = 'race';
@@ -117,10 +135,11 @@ class Game {
   landOnTiles(racers) {
     for (const r of racers) {
       if (this.race.over) return;
-      const tile = TILES[r.pos], id = r.pid + ':' + r.pos;
+      const tile = this.track.tiles[r.pos], id = r.pid + ':' + r.pos;
       if (r.finished || !tile || this.race.tiles.has(id)) continue;
       this.race.tiles.add(id);
       if (tile === '+2') { this.note(r.pid, '+2!'); this.relocate([[r, r.pos + 2]]); }
+      else if (tile === 'STAR') { r.stars++; this.player(r.pid).score++; this.addExtra(r.pid, 1, 'Star spots'); this.ev('star', 1500, { pid: r.pid, at: r.pos, stars: r.stars }); }
       else { r.grace = false; this.trip(r, 'TRIP!', `${this.name(r.pid)} skips a turn`, false); }
     }
   }
@@ -207,7 +226,8 @@ class Game {
         r.coal++; this.player(r.pid).score++; this.addExtra(r.pid, 1, 'Coal in last');
         this.burst(r.pid, '+1 POINT', `Last place pays off for ${this.name(r.pid)}`, 1300);
       }
-      if (r.key === 'santa' && this.inFirst(r)) { r.grace = false; this.burst(r.pid, 'COOKIE BREAK!', 'Mall Santa is in first, so he sits down', 1500); continue; }
+      if (r.key === 'santa' && this.inFirst(r) && this.live().some(o => o.key !== 'santa')) { // if Bandits copy Santa in a 2-player tie, someone has to keep going
+        r.grace = false; this.burst(r.pid, 'COOKIE BREAK!', 'Mall Santa is in first, so he sits down', 1500); continue; }
       if (r.card === 'bandits') this.note(r.pid, r.key === 'bandits' ? 'Nobody to rob!' : `Stole ${R[r.key].name}!`, 900);
       g.step = r.key === 'grandma' && !r.favorite ? 'favorite' : 'start';
       g.pending = null; g.turnUsed = {};
@@ -222,7 +242,7 @@ class Game {
       if (!lead.some(o => o.key === b.key)) b.key = lead[0]?.key || 'bandits';
     }
   }
-  addExtra(pid, pts, why) { (this.race.extras[pid] ||= []).push({ pts, why }); }
+  addExtra(pid, pts, why) { const list = this.race.extras[pid] ||= [], same = list.find(e => e.why === why); if (same) same.pts += pts; else list.push({ pts, why }); }
   current() { return this.race && !this.race.over ? this.race.racers[this.race.order[this.race.idx]] : null; }
   others(r, f = () => true) { return this.live().filter(o => o !== r && f(o)).sort((a, b) => b.pos - a.pos).map(o => o.pid); }
   options(pid) {
@@ -340,7 +360,7 @@ class Game {
     for (const p of this.players) rows.push({ pid: p.id, gained: g.extras[p.id] || [] });
     this.results = rows; this.phase = this.raceNo >= RACES ? 'final' : 'results';
   }
-  resetForNewGame() { this.players.forEach(p => { p.score = 0; p.team = []; p.raced = []; }); this.picks = {}; this.hands = {}; this.predictions = {}; this.draft = null; this.raceNo = 0; this.phase = 'lobby'; this.race = null; this.results = null; }
+  resetForNewGame() { this.players.forEach(p => { p.score = 0; p.team = []; p.raced = []; p.seen = []; }); this.picks = {}; this.hands = {}; this.predictions = {}; this.draft = null; this.raceNo = 0; this.phase = 'lobby'; this.race = null; this.results = null; }
 }
 // A sensible player, used for balance testing.
 function bot(g, pid) {
@@ -360,7 +380,8 @@ function bot(g, pid) {
   if (has('swap') && g.race.racers[has('swap').targets[0]].pos - r.pos >= 5) return ['swap', has('swap').targets[0]];
   if (has('duel')) return ['duel', rnd(has('duel').targets)];
   if (has('sneak')) return ['sneak'];
-  if (has('steady') && (TILES[r.pos + 4] !== 'TRIP') && (TILES[r.pos + 4] === '+2' || r.pos + 4 >= FIN || g.rng() < .7)) return ['steady'];
+  const next = g.track.tiles[r.pos + P.reindeer];
+  if (has('steady') && next !== 'TRIP' && (next || r.pos + P.reindeer >= FIN || g.rng() < .7)) return ['steady'];
   return ['roll'];
 }
-module.exports = { Game, bot, FIN, RACES, TILES, payout };
+module.exports = { Game, bot, FIN, RACES, TRACKS, payout };

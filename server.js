@@ -1,7 +1,7 @@
 // Sleigh What?!  Run: node server.js
 const http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
 const { spawn } = require('child_process');
-const { Game, FIN, RACES, TILES } = require('./engine'); const { R } = require('./racers'); const qr = require('./qr');
+const { Game, FIN, RACES, TRACKS } = require('./engine'); const { R } = require('./racers'); const qr = require('./qr');
 const PORT = +process.env.PORT || 3000, SPEED = +process.env.SPEED || 1, TURN_MS = (+process.env.TURN_SECONDS || 15) * 1000, DRAFT_MS = (+process.env.DRAFT_SECONDS || 30) * 1000;
 
 function lanIP() {
@@ -10,12 +10,16 @@ function lanIP() {
   for (const [n, list] of Object.entries(os.networkInterfaces())) for (const a of list) if (a.family === 'IPv4' && !a.internal && !/^169\.254/.test(a.address)) c.push({ n, ip: a.address, s: (/^en\d/.test(n) ? 0 : 10) + (/^192\.168|^10\.|^172\.(1[6-9]|2\d|3[01])\./.test(a.address) ? 0 : 5) });
   c.sort((a, b) => a.s - b.s || a.n.localeCompare(b.n, 'en', { numeric: true })); return c[0]?.ip || 'localhost';
 }
+// Every page carries this fingerprint of the screen files. A phone left open from an older
+// version sees a different one and reloads, so it never draws new racers with old art.
+const VERSION = crypto.createHash('sha1').update(fs.readdirSync(path.join(__dirname, 'public')).sort().map(f => fs.readFileSync(path.join(__dirname, 'public', f), 'base64')).join()).digest('hex').slice(0, 10);
 let game = new Game();
 const secrets = new Map();       // token -> player id
 const phones = new Map();        // player id -> Set of open streams
 const tvs = new Set();
 let busyUntil = 0, busyTimer = null, turnTimer = null, deadline = 0, paused = false, sent = 0;
 
+const GONE = { type: 'gone', v: VERSION };
 const online = id => (phones.get(id)?.size || 0) > 0;
 const goneAt = new Map();
 const longGone = id => !online(id) && Date.now() - (goneAt.get(id) || 0) > 120000;
@@ -27,7 +31,7 @@ const card = k => ({ key: k, name: R[k].name, bg: R[k].bg, text: R[k].text(Math.
 function raceView() {
   const g = game.race; if (!g) return null;
   return { order: g.order, current: game.phase === 'race' ? g.order[g.idx] : null, places: g.places, pay: g.pay,
-    racers: Object.values(g.racers).map(r => ({ pid: r.pid, card: r.card, cardName: R[r.card].name, key: r.key, pos: r.pos, skip: r.skip, finished: r.finished, info: card(r.key) })) };
+    racers: Object.values(g.racers).map(r => ({ pid: r.pid, card: r.card, cardName: R[r.card].name, key: r.key, pos: r.pos, skip: r.skip, stars: r.stars, finished: r.finished, info: card(r.key) })) };
 }
 function draftView() {
   if (game.phase !== 'draft') return null; const d = game.draft;
@@ -35,15 +39,15 @@ function draftView() {
 }
 const ready = () => game.phase === 'pick' ? Object.keys(game.picks) : game.phase === 'reveal' ? Object.keys(game.predictions) : [];
 function common() {
-  return { phase: game.phase, raceNo: game.raceNo, races: RACES, paused, mode: game.mode, teamSize: game.teamSize(), draft: draftView(), ready: ready(), players: game.players.map(p => ({ id: p.id, name: p.name, color: p.color, score: p.score, online: online(p.id) })), race: raceView(), results: game.results, vip: vip() };
+  return { v: VERSION, phase: game.phase, track: { no: TRACKS.indexOf(game.track), ...game.track }, raceNo: game.raceNo, races: RACES, paused, mode: game.mode, teamSize: game.teamSize(), draft: draftView(), ready: ready(), players: game.players.map(p => ({ id: p.id, name: p.name, color: p.color, score: p.score, online: online(p.id) })), race: raceView(), results: game.results, vip: vip() };
 }
 function tvState() {
   const url = `http://${lanIP()}:${PORT}`;
-  return { type: 'state', ...common(), url, qr: qr(url), fin: FIN, tiles: TILES, deadline: deadline ? deadline - Date.now() : 0,
+  return { type: 'state', ...common(), url, qr: qr(url), fin: FIN, deadline: deadline ? deadline - Date.now() : 0,
     lineup: ['reveal', 'race'].includes(game.phase) ? Object.entries(game.picks).filter(([id]) => game.player(id)).map(([pid, k]) => ({ pid, ...card(k) })) : [] };
 }
 function phoneState(id) {
-  const p = game.player(id); if (!p) return { type: 'gone' };
+  const p = game.player(id); if (!p) return GONE;
   const busy = Date.now() < busyUntil;
   return { type: 'state', ...common(), me: id, busy, isVip: vip() === id, team: p.team.map(k => ({ ...card(k), raced: p.raced.includes(k) })), hand: game.phase === 'pick' ? (game.hands[id] || []).map(card) : [], picked: game.picks[id] || null,
     prediction: game.predictions[id] || null, lineup: ['reveal', 'race'].includes(game.phase) ? Object.entries(game.picks).filter(([i]) => game.player(i)).map(([pid, k]) => ({ pid, ...card(k) })) : [],
@@ -122,7 +126,7 @@ const host = {
   advance: b => advance(!!b.tv),
   mode: b => { if (game.phase !== 'lobby') return 'Change this before the game starts.'; if (!['random', 'draft'].includes(b.mode)) return 'Pick random or draft.'; game.mode = b.mode; sync2(); return null; },
   pause: () => { paused = !paused; if (!busyUntil) armTurn(); for (const t of tvs) write(t, { type: 'paused', paused }); if (!busyUntil) pushPhones(); return null; },
-  kick: b => { if (game.phase === 'race' || game.phase === 'reveal' || game.phase === 'pick' || game.phase === 'draft') return 'Remove players between races.'; game.removePlayer(b.target); for (const r of phones.get(b.target) || []) write(r, { type: 'gone' }); sync2(); return null; },
+  kick: b => { if (game.phase === 'race' || game.phase === 'reveal' || game.phase === 'pick' || game.phase === 'draft') return 'Remove players between races.'; game.removePlayer(b.target); for (const r of phones.get(b.target) || []) write(r, GONE); sync2(); return null; },
   newgame: () => { clearTimeout(turnTimer); clearTimeout(busyTimer); busyUntil = 0; sent = 0; paused = false; game.resetForNewGame(); for (const t of tvs) write(t, { type: 'reset' }); sync(); return null; },
 };
 const FILES = { '/tv': 'tv.html', '/art.js': 'art.js', '/LilitaOne.woff2': 'LilitaOne.woff2', '/Chango.woff2': 'Chango.woff2', '/Fredoka.woff2': 'Fredoka.woff2', '/style.css': 'style.css' };
@@ -135,7 +139,7 @@ const server = http.createServer((req, res) => {
     if (tv ? !isLocal(req) : false) { res.writeHead(403); return res.end(); }
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
     if (tv) { tvs.add(res); write(res, tvState()); req.on('close', () => tvs.delete(res)); return; }
-    if (!id || !game.player(id)) { write(res, { type: 'gone' }); return res.end(); }
+    if (!id || !game.player(id)) { write(res, GONE); return res.end(); }
     if (!phones.has(id)) phones.set(id, new Set());
     phones.get(id).add(res); write(res, phoneState(id)); sync2();
     req.on('close', () => { phones.get(id)?.delete(res); goneAt.set(id, Date.now()); sync2(); }); return;
@@ -160,7 +164,7 @@ const server = http.createServer((req, res) => {
   if (u.pathname === '/') f = isLocal(req) && /^(localhost|127\.)/.test(req.headers.host || '') ? 'tv.html' : 'phone.html';
   if (u.pathname === '/play') f = 'phone.html';
   if (!f) { res.writeHead(404); return res.end('Not found'); }
-  fs.readFile(path.join(__dirname, 'public', f), (e, d) => { if (e) { res.writeHead(500); return res.end(); } res.writeHead(200, { 'Content-Type': TYPE[f.split('.').pop()], 'Cache-Control': f.endsWith('woff2') ? 'max-age=86400' : 'no-cache' }); res.end(d); });
+  fs.readFile(path.join(__dirname, 'public', f), (e, d) => { if (e) { res.writeHead(500); return res.end(); } res.writeHead(200, { 'Content-Type': TYPE[f.split('.').pop()], 'Cache-Control': f.endsWith('woff2') ? 'max-age=86400' : 'no-store' }); res.end(f.endsWith('html') ? d.toString().replaceAll('%V%', VERSION) : d); });
 });
 setInterval(() => { for (const r of [...tvs, ...[...phones.values()].flatMap(s => [...s])]) try { r.write(': hi\n\n'); } catch { /* closed */ } }, 15000).unref();
 server.on('error', e => { console.error(e.code === 'EADDRINUSE' ? `\n  Port ${PORT} is already in use. The game may already be running: http://localhost:${PORT}\n  Or start it on another port: PORT=3001 node server.js\n` : e); process.exit(1); });
