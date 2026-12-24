@@ -10,9 +10,14 @@ function lanIP() {
   for (const [n, list] of Object.entries(os.networkInterfaces())) for (const a of list) if (a.family === 'IPv4' && !a.internal && !/^169\.254/.test(a.address)) c.push({ n, ip: a.address, s: (/^en\d/.test(n) ? 0 : 10) + (/^192\.168|^10\.|^172\.(1[6-9]|2\d|3[01])\./.test(a.address) ? 0 : 5) });
   c.sort((a, b) => a.s - b.s || a.n.localeCompare(b.n, 'en', { numeric: true })); return c[0]?.ip || 'localhost';
 }
-// Every page carries this fingerprint of the screen files. A phone left open from an older
-// version sees a different one and reloads, so it never draws new racers with old art.
-const VERSION = crypto.createHash('sha1').update(fs.readdirSync(path.join(__dirname, 'public')).sort().map(f => fs.readFileSync(path.join(__dirname, 'public', f), 'base64')).join()).digest('hex').slice(0, 10);
+// The screens are read once, so a running game never mixes old and new files. Every page carries
+// this fingerprint of them and sends it back, so a page from another version is never let in.
+const PUBLIC = Object.fromEntries(fs.readdirSync(path.join(__dirname, 'public')).sort().map(f => [f, fs.readFileSync(path.join(__dirname, 'public', f))]));
+const VERSION = crypto.createHash('sha1').update(Object.values(PUBLIC).map(d => d.toString('base64')).join()).digest('hex').slice(0, 10);
+for (const f of ['tv.html', 'phone.html']) PUBLIC[f] = PUBLIC[f].toString().replaceAll('%V%', VERSION);
+const OLD_PAGE = { error: 'This page is from an older version. Refresh it to play.', old: true };
+// An old TV page can only draw screens it knows, so it gets a lobby that says to refresh.
+const oldTV = () => ({ type: 'state', v: VERSION, phase: 'lobby', raceNo: 0, races: RACES, players: [], ready: [], mode: 'random', teamSize: RACES, url: 'nothing yet! REFRESH THIS PAGE FIRST. Then use the new address', qr: [], tiles: {}, fin: FIN, lineup: [], deadline: 0 });
 let game = new Game();
 const secrets = new Map();       // token -> player id
 const phones = new Map();        // player id -> Set of open streams
@@ -138,8 +143,10 @@ const server = http.createServer((req, res) => {
     const tv = u.searchParams.get('tv'), id = secrets.get(u.searchParams.get('token'));
     if (tv ? !isLocal(req) : false) { res.writeHead(403); return res.end(); }
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
+    const old = u.searchParams.get('v') !== VERSION;
+    if (tv && old) return write(res, oldTV());
     if (tv) { tvs.add(res); write(res, tvState()); req.on('close', () => tvs.delete(res)); return; }
-    if (!id || !game.player(id)) { write(res, GONE); return res.end(); }
+    if (old || !id || !game.player(id)) { write(res, GONE); return res.end(); }
     if (!phones.has(id)) phones.set(id, new Set());
     phones.get(id).add(res); write(res, phoneState(id)); sync2();
     req.on('close', () => { phones.get(id)?.delete(res); goneAt.set(id, Date.now()); sync2(); }); return;
@@ -151,7 +158,8 @@ const server = http.createServer((req, res) => {
       if (!b || typeof b !== 'object') b = {};
       const name = u.pathname.slice(5), id = secrets.get(b.token);
       try {
-        if (Object.hasOwn(host, name)) out = isLocal(req) && b.tv || (id && id === vip() && (name === 'advance' || name === 'mode')) ? { error: host[name](b) } : { error: 'Only the host can do that.' };
+        if (b.v !== VERSION) out = OLD_PAGE;
+        else if (Object.hasOwn(host, name)) out = isLocal(req) && b.tv || (id && id === vip() && (name === 'advance' || name === 'mode')) ? { error: host[name](b) } : { error: 'Only the host can do that.' };
         else if (name === 'join') out = api.join(b);
         else if (Object.hasOwn(api, name) && id && game.player(id)) out = api[name](b, id);
         else out = { error: 'Please rejoin the game.' };
@@ -164,7 +172,7 @@ const server = http.createServer((req, res) => {
   if (u.pathname === '/') f = isLocal(req) && /^(localhost|127\.)/.test(req.headers.host || '') ? 'tv.html' : 'phone.html';
   if (u.pathname === '/play') f = 'phone.html';
   if (!f) { res.writeHead(404); return res.end('Not found'); }
-  fs.readFile(path.join(__dirname, 'public', f), (e, d) => { if (e) { res.writeHead(500); return res.end(); } res.writeHead(200, { 'Content-Type': TYPE[f.split('.').pop()], 'Cache-Control': f.endsWith('woff2') ? 'max-age=86400' : 'no-store' }); res.end(f.endsWith('html') ? d.toString().replaceAll('%V%', VERSION) : d); });
+  res.writeHead(200, { 'Content-Type': TYPE[f.split('.').pop()], 'Cache-Control': f.endsWith('woff2') ? 'max-age=86400' : 'no-store' }); res.end(PUBLIC[f]);
 });
 setInterval(() => { for (const r of [...tvs, ...[...phones.values()].flatMap(s => [...s])]) try { r.write(': hi\n\n'); } catch { /* closed */ } }, 15000).unref();
 server.on('error', e => { console.error(e.code === 'EADDRINUSE' ? `\n  Port ${PORT} is already in use. The game may already be running: http://localhost:${PORT}\n  Or start it on another port: PORT=3001 node server.js\n` : e); process.exit(1); });

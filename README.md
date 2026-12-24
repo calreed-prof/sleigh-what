@@ -4,7 +4,18 @@ A Christmas party racing game for 2-12 people. One computer runs the game and sh
 
 Each game is three races. Before each race you secretly choose a racer with a rule-bending power, then predict who will win.
 
-Every race has its own track: Candy Cane Lane, then Starry Rooftops, then Blizzard Pass. The last two have star spots. Land on one and you score 1 point.
+Every race has its own track: Candy Cane Lane, then Rooftop Rumble, then Avalanche Alley. They get wilder as you go:
+
+| Spot | What happens |
+|---|---|
+| Star | Score 1 point |
+| +2, +4 | Zoom ahead |
+| -4 | Slide back |
+| ROLL! | Roll again and move that far |
+| SWAP! | Trade places with a random racer |
+| TRIP! | Skip your next turn |
+
+Spots chain: if one drops you on another, that one counts too.
 
 The host chooses how you get racers, on the TV or on the first player's phone:
 
