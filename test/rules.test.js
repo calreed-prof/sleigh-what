@@ -23,7 +23,7 @@ test('every racer has a name, card color, text and drawing', () => {
     for (const n of [2, 6, 12]) assert.ok(!/undefined|NaN/.test(r.text(n)) && r.text(n).length <= 110, `${k}: ${r.text(n)}`);
   }
 });
-test('there are enough racers to deal two each to 12 players', () => assert.ok(Object.keys(R).length >= 24));
+test('there are enough racers to deal three each to 12 players', () => assert.ok(Object.keys(R).length >= 36));
 test('random full games always finish with legal positions', () => {
   for (let i = 0; i < 400; i++) {
     const n = 2 + (i % 11), g = new Game();
@@ -61,7 +61,7 @@ test('teams are unique and the right size in both modes', () => {
   for (const mode of ['random', 'draft']) for (let n = 2; n <= 12; n++) {
     const g = lobby(n, mode); g.begin(); while (g.phase === 'draft') g.autoDraft();
     const all = g.players.flatMap(p => p.team);
-    assert.equal(new Set(all).size, all.length); assert.ok(g.players.every(p => p.team.length === (n <= 10 ? 3 : 2)), `${mode} ${n}`);
+    assert.equal(new Set(all).size, all.length); assert.ok(g.players.every(p => p.team.length === 3), `${mode} ${n}`);
   }
 });
 test('the draft order snakes', () => {
@@ -128,7 +128,7 @@ test('random mode deals everyone new racers for every race', () => {
     const g = lobby(n, 'random'); g.begin();
     for (let r = 1; r <= 3; r++) {
       const all = g.players.flatMap(p => g.hands[p.id]); assert.equal(new Set(all).size, all.length);
-      assert.ok(g.players.every(p => g.hands[p.id].length === (n <= 10 ? 3 : 2)));
+      assert.ok(g.players.every(p => g.hands[p.id].length === 3));
       playRace(g); if (r < 3) g.deal();
     }
     for (const p of g.players) assert.equal(new Set(p.seen).size, p.seen.length, `${n} players: repeat`);
@@ -136,7 +136,7 @@ test('random mode deals everyone new racers for every race', () => {
 });
 test('someone joining a random game mid-race gets racers for the next one', () => {
   const g = lobby(10, 'random'); g.begin(); assert.equal(g.addPlayer('late', 'Late'), null); playRace(g); g.deal();
-  assert.equal(g.hands.late.length, 2); assert.equal(new Set(g.players.flatMap(p => p.team)).size, 22);
+  assert.equal(g.hands.late.length, 3); assert.equal(new Set(g.players.flatMap(p => p.team)).size, 33);
 });
 test('each race has its own track, and only the new ones have stars', () => {
   assert.equal(TRACKS.length, 3); const stars = TRACKS.map(t => Object.values(t.tiles).filter(x => x === 'STAR').length);
@@ -176,7 +176,6 @@ test('ROLL moves a racer again and SWAP trades places once', () => {
 test('powers have no limits', () => {
   let g = race(['ginger', 'santa', 'coal', 'frosty'], [6, 3, 1, 1]); g.mainMove(at(g, 1), 3); g.mainMove(at(g, 2), 7); assert.equal(at(g, 0).pos, 10); // runs twice
   g = race(['sugarplum', 'santa', 'coal', 'frosty', 'yeti'], [1, 2, 3, 4, 6]); g.mainMove(at(g, 0), 2); assert.equal(at(g, 0).pos, 7); // flies over all four
-  g = race(['grinch', 'santa', 'coal', 'frosty'], [1, 2, 3, 4]); g.mainMove(at(g, 0), 9); assert.equal(at(g, 0).pos, 15); // steals 3, then +2 at 13
   g = race(['snowball', 'santa'], [14, 14]); roll(g, 6, 1, 1, 6); g.act('p0', 'duel', 'p1'); assert.equal(at(g, 0).pos, 16);
   assert.ok(g.options('p0').some(o => o.id === 'duel')); g.act('p0', 'duel', 'p1'); assert.ok(!g.options('p0').some(o => o.id === 'duel'));
 });
@@ -188,4 +187,61 @@ test('the Mystery Present gets a new power every turn', () => {
 test('Mrs. Claus pays 1 for each reroll, and never moves less than 1', () => {
   const g = race(['mrsclaus', 'coal'], [0, 0]); roll(g, 1, 4, 1); g.act('p0', 'roll'); g.act('p0', 'reroll');
   assert.equal(g.claus(), 4); g.act('p0', 'reroll'); assert.equal(g.claus(), 1); g.act('p0', 'keep'); assert.equal(at(g, 0).pos, 1);
+});
+
+const score = (g, i) => g.player('p' + i).score;
+test('the Grinch goes first, picks in secret, and steals what that racer earned', () => {
+  const g = race(['santa', 'grinch', 'coal']); assert.equal(g.current().pid, 'p1');
+  assert.deepEqual(g.options('p1').map(o => o.id), ['heist']); assert.equal(g.act('p1', 'heist', 'p1'), false);
+  assert.equal(g.act('p1', 'heist', 'p0'), true); assert.ok(!g.race.events.some(e => /P0/.test(e.sub || ''))); // the TV must not give it away
+  g.predictions = { p0: 'p0' }; at(g, 0).pos = 28; at(g, 1).pos = 20; g.mainMove(at(g, 0), 4); g.mainMove(at(g, 2), 30); g.nextTurn();
+  assert.equal(score(g, 1), 3); assert.equal(score(g, 0), 2); // loses 3 for 1st place, keeps 2 for the prediction
+});
+test('robbing a racer who got nothing costs them nothing', () => {
+  const g = race(['grinch', 'santa', 'coal', 'frosty']); g.act('p0', 'heist', 'p1');
+  g.mainMove(at(g, 2), 30); g.mainMove(at(g, 3), 30); g.nextTurn(); assert.equal(score(g, 0), 0); assert.equal(score(g, 1), 0);
+});
+test('Max runs up behind the next racer ahead, once a turn', () => {
+  const g = race(['max', 'santa', 'coal'], [3, 12, 20]); assert.equal(g.act('p0', 'chase'), true); assert.equal(at(g, 0).pos, 11);
+  assert.ok(!g.options('p0').some(o => o.id === 'chase')); at(g, 0).pos = 25; g.race.turnUsed = {}; assert.ok(!g.options('p0').some(o => o.id === 'chase'));
+});
+test('the Christmas Tree Star gets 1 point for passing, however many it passes', () => {
+  const g = race(['treestar', 'santa', 'coal'], [1, 2, 3]); g.mainMove(at(g, 0), 5); assert.equal(score(g, 0), 1); g.mainMove(at(g, 0), 1); assert.equal(score(g, 0), 1);
+});
+test('the Candy Cane hooks racers ahead within reach, but not past myrrh', () => {
+  const g = race(['candycane', 'santa', 'coal', 'wisemen'], [6, 11, 20, 10]); assert.deepEqual(g.options('p0').find(o => o.id === 'hook').targets, ['p1', 'p3']);
+  g.act('p0', 'hook', 'p1'); assert.equal(at(g, 1).pos, 6); assert.equal(at(g, 0).pos, 7);
+  g.race.turnUsed = {}; g.act('p0', 'hook', 'p3'); assert.equal(at(g, 3).pos, 10);
+});
+test('everyone moves toward Mariah, and she gets +1 for each racer on her space', () => {
+  const g = race(['mariah', 'santa', 'coal', 'frosty'], [10, 11, 9, 20]); roll(g, 2); g.act('p0', 'roll');
+  assert.equal(at(g, 1).pos, 10); assert.equal(at(g, 2).pos, 10); assert.equal(at(g, 3).pos, 19); assert.equal(at(g, 0).pos, 14);
+});
+test('everything rolled next to the Leg Lamp is a 1, except by the lamp and the Wise Men', () => {
+  const g = race(['leglamp', 'santa', 'coal', 'wisemen'], [10, 11, 12, 10]); g.d6 = () => 6;
+  assert.deepEqual([0, 1, 2, 3].map(i => g.rollFor(at(g, i))), [6, 1, 6, 6]);
+  at(g, 1).key = 'leglamp'; assert.equal(g.rollFor(at(g, 0)), 6); // two lamps would trap each other on 1s forever
+  at(g, 1).key = 'santa'; g.race.turnNo = 81; assert.equal(g.rollFor(at(g, 1)), 6); // the bulb burns out in an endless race
+});
+test('Mr. Bricklebaum cheers himself and whoever shares his space', () => {
+  const g = race(['brickle', 'coal', 'kevin'], [10, 10, 1]); g.resolve(at(g, 1), 1, 1); assert.equal(at(g, 1).pos, 15); // 1 + 2, then +2 at 13
+  g.resolve(at(g, 0), 1, 1); assert.equal(at(g, 0).pos, 15); g.resolve(at(g, 2), 2, 2); assert.equal(at(g, 2).pos, 3);
+});
+test('Figgy Pudding takes a point from whoever lands on it, or they skip a turn', () => {
+  const g = race(['figgy', 'santa', 'coal'], [4, 1, 1]); g.player('p1').score = 2; g.mainMove(at(g, 1), 3); g.mainMove(at(g, 2), 3);
+  assert.deepEqual([0, 1, 2].map(i => score(g, i)), [1, 1, 0]); assert.equal(at(g, 1).skip, false); assert.equal(at(g, 2).skip, true);
+});
+test('nobody stays within 1 space of Suet, and nobody is chased over the finish', () => {
+  let g = race(['suet', 'santa', 'coal', 'frosty', 'kevin', 'wisemen'], [16, 16, 17, 15, 19, 16]); g.settle();
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(i => at(g, i).pos), [16, 14, 18, 14, 19, 16]);
+  g = race(['suet', 'santa', 'coal'], [28, 28, 29]); g.settle(); assert.equal(at(g, 1).skip, true); assert.equal(at(g, 2).pos, 29); assert.equal(at(g, 2).finished, false);
+});
+test('the BB gun hits, misses, or bounces back', () => {
+  const shot = f => { const g = race(['bbgun', 'santa', 'coal'], [2, 11, 4]); assert.deepEqual(g.options('p0').find(o => o.id === 'shoot').targets, ['p1']); roll(g, f); g.act('p0', 'shoot', 'p1'); return [at(g, 0).skip, at(g, 1).pos]; };
+  assert.deepEqual(shot(5), [false, 8]); assert.deepEqual(shot(2), [false, 11]); assert.deepEqual(shot(1), [true, 11]);
+});
+test('the Polar Bear goes again right behind a racer, but only if he moved ahead', () => {
+  let g = race(['polarbear', 'coal'], [1, 5]); roll(g, 3); g.act('p0', 'roll'); assert.equal(at(g, 0).pos, 4); assert.equal(g.current().pid, 'p0');
+  g = race(['polarbear', 'coal'], [1, 9]); roll(g, 3); g.act('p0', 'roll'); assert.equal(g.current().pid, 'p1');
+  g = race(['polarbear', 'coal', 'leglamp'], [5, 3, 5]); g.raceNo = 2; g.race.from = 5; g.act('p0', 'roll'); assert.equal(at(g, 0).pos, 2); assert.equal(g.current().pid, 'p1'); // 1 onto -4
 });

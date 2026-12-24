@@ -6,6 +6,8 @@ const P = {
   krampusBack: 2, krampusSelf: 1, duelRange: 2, duelMove: 2, ginger: 2, stackFall: 1, yetiStep: 1, yetiTax: 1,
   cakeSlide: 1, caroler: 1, mistletoe: 1, timLast: 2, timSelf: 1, trainBase: 1, trainPer: 2,
   clausBonus: 1, gold: 1, swapRange: 3, elf: 5, kevinRun: 1, grandmaBonus: 1, grandmaPts: 3,
+  sack: 1, treePts: 1, hookRange: 6, hookSelf: 1, fanPull: 1, fanBonus: 1, glow: 1, cheer: 2, pudding: 1, stink: 2,
+  shotMin: 3, shotHit: 3, shotBack: 3,
 };
 const rudolphPer = n => (n >= 9 ? 3 : n >= 6 ? 2 : 1);
 const kissTax = n => (n >= 7 ? 2 : 1);
@@ -20,7 +22,7 @@ const R = {
   shopper:   { name: 'Last-Minute Shopper', bg: 'gold', text: () => `After I roll, I can double it! But then I skip my next turn.` },
   stacker:   { name: 'Cookie Stacker', bg: 'green', text: () => `I can keep rolling and add them up. But if a roll isn't higher than my last one, I go back ${P.stackFall} instead.` },
   sleigh:    { name: 'Runaway Sleigh', bg: 'red', text: () => `If I roll a 1, I go back ${-P.sleigh[1]}. Rolls of 2, 3, 4, 5 and 6 move me ${P.sleigh.slice(2, 6).join(', ')} and ${P.sleigh[6]}.` },
-  grinch:    { name: 'The Grinch', bg: 'green', text: () => `For every racer I pass, they go back 1 and I move 1 extra.` },
+  grinch:    { name: 'The Grinch', bg: 'green', text: () => `-${P.sack} to my rolls. I go first and secretly pick a racer. After the race, I steal every point that racer got!` },
   nutcracker:{ name: 'Nutcracker', bg: 'white', text: () => `When I roll a ${P.nutMin === 5 ? '5 or 6' : '6'}, everyone within ${P.nutRange} spaces of me goes back ${P.nutBack}, and I move ${P.nutMarch} extra.` },
   krampus:   { name: 'Krampus', bg: 'red', text: () => `Every turn before I roll, I can send any racer back ${P.krampusBack}${P.krampusSelf ? ` and move ahead ${P.krampusSelf}` : ''}.` },
   fruitcake: { name: 'Fruitcake', bg: 'red', text: () => `If I land on a racer, or they land on me, they skip their next turn and I move ${P.cakeSlide}.` },
@@ -31,7 +33,7 @@ const R = {
   caroler:   { name: 'Caroler', bg: 'white', text: () => `Every time anyone rolls a 1, even me, I move ${P.caroler}.` },
   mistletoe: { name: 'Mistletoe', bg: 'green', text: n => `-${kissTax(n)} to my rolls. But every time a racer lands on a space with just one other racer, I move ${P.mistletoe}.` },
   tinytim:   { name: 'Tiny Tim', bg: 'gold', text: () => `Before I roll, I can move everyone in last place ahead ${P.timLast}. Then I move ${P.timSelf} and still get to roll.` },
-  train:     { name: 'Christmas Train', bg: 'red', text: () => `+${P.trainBase} to every roll. Racers on my space ride along with me, and each one adds +${P.trainPer}.` },
+  train:     { name: 'The Polar Express', bg: 'white', text: () => `+${P.trainBase} to every roll. Racers on my space ride along with me, and each one adds +${P.trainPer}.` },
   scrooge:   { name: 'Ebenezer Scrooge', bg: 'green', text: () => `A ghost helps me every other turn, and each one is stronger: +1, +3, +5, +7 and so on.` },
   wisemen:   { name: 'Three Wise Men', bg: 'gold', text: () => `Every roll, I choose a gift: Gold (+${P.gold}) or Frankincense (reroll). Myrrh blocks every attack on me.` },
   regifter:  { name: 'Regifter', bg: 'red', text: () => `Every turn before I roll, I can swap places with a racer up to ${P.swapRange} spaces ahead.` },
@@ -42,5 +44,15 @@ const R = {
   kevin:     { name: 'Kevin McCallister', bg: 'red', text: () => `I set booby traps! Anyone who passes me skips their next turn, and I move ${P.kevinRun}.` },
   bandits:   { name: 'Wet Bandits', bg: 'green', text: () => `We copy the power of whoever's in first. When we're in first, we have no power.` },
   luther:    { name: 'Luther Krank', bg: 'gold', text: () => `Every time another racer finishes, I roll the die. On a 6, I finish right behind them!` },
+  max:       { name: 'Max the Dog', bg: 'red', text: () => `Every turn before I roll, I can run up right behind the next racer ahead of me. Good dog!` },
+  treestar:  { name: 'Christmas Tree Star', bg: 'green', text: () => `Every time my move takes me past any racers, I get ${P.treePts} point.` },
+  candycane: { name: 'Candy Cane', bg: 'green', text: () => `Every turn before I roll, I can hook a racer up to ${P.hookRange} spaces ahead back to my space. Then I move ${P.hookSelf}.` },
+  mariah:    { name: 'Mariah Carey', bg: 'red', text: () => `Before I roll, everyone moves ${P.fanPull} space toward me. Then I get +${P.fanBonus} for every other racer on my space.` },
+  leglamp:   { name: 'Leg Lamp', bg: 'red', text: () => `I glow so bright! Racers within ${P.glow} space of me are dazzled, and everything they roll is a 1.` },
+  brickle:   { name: 'Mr. Bricklebaum', bg: 'green', text: () => `+${P.cheer} to my rolls, and to anyone who rolls on my space. Merry Christmas, neighbor!` },
+  figgy:     { name: 'Figgy Pudding', bg: 'gold', text: () => `Every time a racer lands on my space, they pay me ${P.pudding} point. If they have none, they skip their next turn.` },
+  suet:      { name: 'Suet', bg: 'gold', text: () => `I'm so gross! Every time a racer is on my space or next to it, they run until they're ${P.stink} spaces away.` },
+  bbgun:     { name: 'Red Ryder BB Gun', bg: 'white', text: () => `Before I roll, I can shoot a racer ${P.shotMin}+ spaces away. A ${P.shotHit}+ sends them back ${P.shotBack}. A 1, and I skip my next turn!` },
+  polarbear: { name: 'Coca-Cola Polar Bear', bg: 'red', text: () => `If I move ahead and stop right behind a racer, sugar rush! I take another turn.` },
 };
 module.exports = { P, R, rudolphPer, grandmaPts, kissTax };

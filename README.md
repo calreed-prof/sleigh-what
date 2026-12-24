@@ -17,12 +17,12 @@ Every race has its own track: Candy Cane Lane, then Rooftop Rumble, then Avalanc
 
 Spots chain: if one drops you on another, that one counts too.
 
-The host chooses how you get racers, on the TV or on the first player's phone:
+There are 41 racers to discover. The host chooses how you get them, on the TV or on the first player's phone:
 
-- **Random racers:** everyone is dealt three new racers for every race, and never sees the same one twice in a game. With 11 or 12 players it's two each.
+- **Random racers:** everyone is dealt three new racers for every race, and never sees the same one twice in a game.
 - **Snake draft:** players take turns choosing a team for the whole game. The order reverses each round, so whoever picks last in one round picks first in the next.
 
-In a draft with 2-10 players, everyone gets three racers and races each one once. With 11 or 12 players there are only enough for two each, so you race both, then choose either one again for the last race.
+In a draft, everyone gets three racers and races each one once.
 
 ## Play
 

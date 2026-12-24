@@ -53,6 +53,8 @@ People leave the TV and phone pages open between versions. An old page has old d
 - Use `trip()` and `relocate()` instead of setting `skip` or `pos` directly. Check `blocked()` before attacking someone, so myrrh works.
 - In random mode, everyone gets new racers every race and never the same one twice in a game (`seen`).
 - In draft mode, everyone on a team races once before anyone on it races again (`raced`).
+- Roll dice with `rollFor(racer)`, not `d6()`, so the Leg Lamp works.
+- An extra turn must need real progress, like the Polar Bear's. Otherwise a race may never end.
 - After moving someone, check whether they finished or the race ended (`race.over`) before doing more.
 
 ## Add or change a track
@@ -67,7 +69,7 @@ Tracks are in `TRACKS` in `engine.js`, one per race. Each has 30 spaces, and til
 4. Add a test to `test/rules.test.js`.
 5. Run `npm run balance`. The first three columns show points earned compared with the average racer for 5, 8 and 12 players. Aim for **0.5 to 1.6** in all three.
 
-Racers are never shared, so the number of racers sets the team size (`teamSize()`). The current 31 cover three each for up to 10 players and two each for 11 or 12. Never go below 24. Reaching 36 would give 12 players three each.
+Racers are never shared, so the number of racers sets the team size (`teamSize()`). The current 41 cover three each for a full game of 12, with a few to spare. Never go below 36.
 
 ## Look and feel
 
