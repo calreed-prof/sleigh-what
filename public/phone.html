@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f4c35"><title>Sleigh What?!</title><link rel="stylesheet" href="/style.css"><script src="/art.js"></script>
+<style>
+body { min-height: 100dvh; padding: max(14px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom)); touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+#app { max-width: 460px; margin: auto; display: flex; flex-direction: column; gap: 16px; }
+.logo { font-size: min(56px, 15vw); margin: 34px 0 14px 8px; }
+.bar { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 600; } .bar i { width: 24px; height: 24px; border: 4px solid var(--ink); border-radius: 50%; } .bar span:last-child { margin-left: auto; font: 22px Lilita; color: var(--gold); }
+h1 { font-size: 38px; color: var(--gold); } p { font-size: 19px; line-height: 1.3; }
+input { width: 100%; font: 600 28px Fredoka; padding: 14px 18px; border: 5px solid var(--ink); border-radius: 18px; background: #fff; color: var(--ink); -webkit-user-select: text; user-select: text; } input:focus { outline: 4px solid var(--gold); } label { font-size: 21px; font-weight: 600; }
+.btn { width: 100%; font-size: 32px; min-height: 68px; } .btn.main { background: var(--red); color: #fff; font-size: 66px; min-height: 170px; } .btn.main.mid { font-size: 38px; min-height: 92px; } .btn.alt { background: var(--gold); font-size: 25px; } .btn.sm { font-size: 22px; background: var(--cream); min-height: 56px; }
+.rc { display: flex; align-items: center; gap: 16px; padding: 14px 16px; text-align: left; width: 100%; box-shadow: 6px 6px 0 var(--ink); } .rc .art { width: 92px; height: 92px; flex: none; } .rc h2 { font-size: 25px; margin-bottom: 5px; } .rc p { font-size: 18px; line-height: 1.2; font-weight: 500; } .rc.on { outline: 6px solid #fff; outline-offset: 2px; } .rc.off { opacity: .5; }
+.tg { display: flex; align-items: center; gap: 12px; border: 4px solid var(--ink); border-radius: 14px; padding: 7px 14px; color: var(--ink); font-size: 21px; font-weight: 700; width: 100%; text-align: left; } .tg .art { width: 48px; height: 48px; flex: none; } .tg small { display: block; font-size: 15px; font-weight: 500; } .tg em { margin-left: auto; font: 18px Lilita; } .tg.on { outline: 5px solid #fff; }
+.list { display: grid; gap: 10px; } #err { position: fixed; left: 18px; right: 18px; bottom: 24px; background: var(--ink); padding: 14px; border-radius: 14px; text-align: center; font-size: 19px; } #err:empty { display: none; } .die { width: 90px; } .row { display: flex; align-items: center; gap: 16px; }
+</style></head><body><div id="app"></div><div id="err" role="alert"></div>
+<script>
+const app = document.querySelector('#app'), err = document.querySelector('#err'); let S = null, es, open = null, last = '', wasMine = false, sending = false;
+let store = {}; try { store = localStorage; } catch { /* private mode */ }
+let token = store.sleigh || '';
+const P = id => S.players.find(p => p.id === id) || { name: '?', color: '#fff', score: 0 };
+const say = t => { err.textContent = t; clearTimeout(window.et); window.et = setTimeout(() => err.textContent = '', 2800); };
+async function post(name, body = {}) { if (sending) return {}; sending = true; try { const r = await (await fetch('/api/' + name, { method: 'POST', body: JSON.stringify({ token, ...body }) })).json(); if (r.error) say(r.error); return r; } catch { say("Can't reach the game. Check your Wi-Fi."); return {}; } finally { sending = false; } }
+function joinScreen() {
+  S = null; last = ''; app.innerHTML = `${logo()}<form class="list" style="gap:16px"><label for="n">What's your name?</label><input id="n" maxlength="12" autocomplete="off" autocapitalize="words" enterkeyhint="go"><button class="btn">Join the race</button></form>`;
+  app.querySelector('form').onsubmit = async e => { e.preventDefault(); const r = await post('join', { name: app.querySelector('#n').value }); if (r.ok) { token = r.token; try { store.sleigh = token; } catch { /* fine */ } connect(); } };
+}
+function connect() { es?.close(); if (!token) return joinScreen(); es = new EventSource('/events?token=' + encodeURIComponent(token)); es.onmessage = e => { const m = JSON.parse(e.data); if (m.type === 'gone') { es.close(); token = ''; try { delete store.sleigh; } catch { /* fine */ } return joinScreen(); } if (m.type === 'busy') { if (S) { S.busy = true; S.options = []; } } else S = m; if (S) draw(); }; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && token) connect(); });
+const rcard = (c, tag = 'div', attr = '', cls = '') => `<${tag} class="rc card ${c.bg} ${cls}" ${attr}>${art(c.key)}<span><h2 class="big">${esc(c.name)}</h2><p>${esc(c.text)}</p></span></${tag}>`;
+const racer = id => S.race?.racers.find(r => r.pid === id);
+const targetBtn = (id, attr, on, right = '') => { const l = S.lineup.find(x => x.pid === id); return `<button class="tg ${on ? 'on' : ''}" style="background:${P(id).color}" ${attr}>${art(l?.key)}<span>${esc(P(id).name)}<small>${esc(l?.name || '')}</small></span><em>${right}</em></button>`; };
+function draw() {
+  const s = S, me = P(s.me), r = racer(s.me); let h = `<div class="bar"><i style="background:${me.color}"></i>${esc(me.name)}<span>${me.score} point${me.score === 1 ? '' : 's'}</span></div>`;
+  const go = (t, small) => s.isVip ? `<button class="btn ${small ? 'sm' : ''}" data-adv>${t}</button>` : '';
+  if (s.phase === 'lobby') h += `<h1 class="big">You're in!</h1><p>${s.players.length} racer${s.players.length > 1 ? 's' : ''} so far. ${s.isVip ? "Start when everyone's joined." : `${esc(P(s.vip).name)} starts the game.`}</p>${s.players.length > 1 ? go("Everyone's in!") : ''}`;
+  else if (s.phase === 'pick') h += s.hand.length ? `<h1 class="big">Pick your racer</h1>${s.hand.map(c => rcard(c, 'button', `data-pick="${c.key}"`, s.picked ? (s.picked === c.key ? 'on' : 'off') : '')).join('')}<p>${s.picked ? 'Locked in. You can still switch until everyone has picked.' : 'Keep it secret!'}</p>` : `<h1 class="big">You're in the next race</h1>`;
+  else if (s.phase === 'reveal') h += s.lineup.some(l => l.pid === s.me) ? `<h1 class="big">Who will win?</h1><p>2 points if you're right. You can't pick yourself.</p><div class="list">${s.lineup.filter(l => l.pid !== s.me).map(l => targetBtn(l.pid, `data-pred="${l.pid}"`, s.prediction === l.pid)).join('')}</div>${go('Start the race now', 1)}` : `<h1 class="big">You're in the next race</h1>`;
+  else if (s.phase === 'race' && r) {
+    const mine = s.options.length && !s.busy;
+    if (mine) {
+      const t = open && s.options.find(o => o.id === open) || (s.options[0].id === 'favorite' ? s.options[0] : null);
+      if (t?.targets) h += `<h1 class="big">${esc(t.label)}</h1><div class="list">${t.targets.map(id => targetBtn(id, `data-act="${t.id}" data-t="${id}"`, false, racer(id).pos ? 'Space ' + racer(id).pos : 'Start')).join('')}</div>${t.id === 'favorite' ? '' : '<button class="btn sm" data-back>Back</button>'}`;
+      else h += `<div class="row">${s.rolled ? die(s.rolled.face) : ''}<h1 class="big">${s.rolled ? 'Your call!' : 'Your turn!'}</h1></div>${s.options.map(o => `<button class="btn ${o.main ? 'main ' + (o.id === 'roll' ? '' : 'mid') : 'alt'}" ${o.targets ? `data-open="${o.id}"` : `data-act="${o.id}"`}>${esc(o.label)}</button>`).join('')}`;
+    } else { const pl = s.race.places.indexOf(s.me); h += `<h1 class="big">${s.paused ? 'Paused' : r.finished ? `You finished ${['1st', '2nd', '3rd', '4th'][pl]}!` : s.busy ? 'Watch the TV!' : `${esc(P(s.race.current).name)}'s turn`}</h1>${s.busy ? '' : `<p>${r.finished ? 'Now cheer for your prediction.' : r.skip ? "You're skipping your next turn." : `You're on space ${r.pos} of 30.`}</p>`}`; }
+    h += rcard({ ...r.info, name: r.card === 'mystery' ? 'Mystery: ' + r.info.name : r.info.name });
+    if (s.prediction) h += `<p>Your prediction: <b>${esc(P(s.prediction).name)}</b></p>`;
+    if (mine && !wasMine) navigator.vibrate?.([90, 60, 90]); wasMine = !!mine;
+  } else if (s.phase === 'race') h += `<h1 class="big">You're in the next race</h1><p>Watch the TV for now.</p>`;
+  else { const g = s.results?.find(x => x.pid === s.me)?.gained || [], rank = 1 + s.players.filter(p => p.score > me.score).length, won = s.phase === 'final' && rank === 1; h += `<h1 class="big">${won ? 'You won!' : s.phase === 'final' ? `You placed #${rank}` : g.length ? `+${g.reduce((a, x) => a + x.pts, 0)} points!` : 'No points this time'}</h1>${g.map(x => `<p>+${x.pts} ${esc(x.why)}</p>`).join('')}${go(s.phase === 'final' ? 'Play again' : 'Next race')}`; }
+  if (h !== last) { app.innerHTML = h; last = h; }
+}
+app.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !S) return; const d = b.dataset;
+  if (d.pick) post('pick', { key: d.pick }); else if (d.pred) post('predict', { target: d.pred }); else if ('adv' in d) post('advance');
+  else if (d.open) { open = d.open; draw(); } else if ('back' in d) { open = null; draw(); } else if (d.act) { open = null; post('act', { id: d.act, target: d.t }); } });
+connect();
+</script></body></html>

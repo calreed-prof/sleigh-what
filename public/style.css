@@ -1,0 +1,22 @@
+@font-face { font-family: Lilita; src: url(/LilitaOne.woff2); }
+@font-face { font-family: Chango; src: url(/Chango.woff2); }
+@font-face { font-family: Fredoka; src: url(/Fredoka.woff2); font-weight: 400 700; }
+:root { --pine: #0f4c35; --pine2: #1a6646; --red: #c8102e; --gold: #ffc93c; --green: #4cc47a; --cream: #fff6e0; --ink: #111; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--pine); color: #fff; font-family: Fredoka, sans-serif; font-weight: 500; }
+.big { font-family: Lilita, sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .01em; line-height: 1; }
+.art { display: block; overflow: visible; }
+.logo { font-family: Chango, Lilita, sans-serif; line-height: 1; color: var(--gold); -webkit-text-stroke: .13em var(--ink); paint-order: stroke fill; transform: rotate(-3deg); white-space: nowrap; }
+.logo span { display: block; filter: drop-shadow(.06em .07em 0 var(--ink)); }
+.logo span + span { color: var(--cream); margin: .04em 0 0 .06em; }
+.logo b { display: inline-block; position: relative; font-weight: 400; transform: translateY(var(--y)) rotate(var(--r)); animation: jig 2.4s ease-in-out var(--d) infinite; }
+.logo .pop { color: #ff5a5f; }
+.logo .hat { position: absolute; left: -.2em; top: -.27em; width: .84em; transform: rotate(-14deg); overflow: visible; }
+@keyframes jig { 0%, 30%, 100% { transform: translateY(var(--y)) rotate(var(--r)); } 15% { transform: translateY(calc(var(--y) - .1em)) rotate(calc(var(--r) * -.6)); } }
+@media (prefers-reduced-motion: reduce) { .logo b { animation: none; } }
+.card { border: 5px solid var(--ink); border-radius: 18px; color: var(--ink); background: #fff; box-shadow: 8px 8px 0 var(--ink); }
+.card.gold { background: var(--gold); } .card.red { background: var(--red); color: #fff; } .card.green { background: var(--green); } .card.white { background: #fff; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.btn { font-family: Lilita, sans-serif; text-transform: uppercase; border: 5px solid var(--ink); border-radius: 18px; background: var(--gold); color: var(--ink); box-shadow: 0 7px 0 var(--ink); padding: 12px 24px; }
+.btn:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--ink); }
+.btn:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }

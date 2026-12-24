@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Sleigh What?!</title><link rel="stylesheet" href="/style.css"><script src="/art.js"></script>
+<style>
+html, body { height: 100%; overflow: hidden; }
+#stage { position: absolute; width: 1600px; height: 900px; left: 50%; top: 50%; transform-origin: 0 0; }
+.bgshape { position: fixed; background: var(--pine2); z-index: -1; }
+.view { position: absolute; inset: 0; }
+#tools { position: fixed; right: 14px; top: 10px; display: flex; gap: 8px; opacity: 0; transition: opacity .2s; z-index: 50; } body:hover #tools.show, #tools:focus-within { opacity: 1; }
+#tools button { border: 3px solid var(--ink); border-radius: 10px; background: var(--cream); color: var(--ink); padding: 6px 12px; font-size: 15px; font-weight: 600; }
+#msg { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); padding: 12px 24px; border-radius: 14px; font-size: 24px; z-index: 60; } #msg:empty { display: none; }
+/* lobby */
+.lobbyL { position: absolute; left: 70px; top: 70px; } .lobbyL .logo { font-size: 128px; }
+.star { position: absolute; left: 60px; top: 440px; width: 440px; height: 440px; } .star .starburst { position: absolute; inset: -40px; width: 520px; } .star .art { position: absolute; inset: 85px; width: 270px; animation: wob 2s ease-in-out infinite; }
+@keyframes wob { 50% { transform: rotate(8deg) scale(1.04); } from, to { transform: rotate(-6deg); } }
+.join { position: absolute; left: 860px; top: 60px; width: 680px; display: flex; gap: 34px; align-items: center; }
+.qr { background: #fff; border: 7px solid var(--ink); border-radius: 22px; box-shadow: 10px 10px 0 var(--ink); padding: 14px; width: 300px; flex: none; transform: rotate(2deg); } .qr svg { display: block; width: 100%; }
+.join h2 { font-size: 58px; color: var(--gold); } .join p { font-size: 27px; margin-top: 14px; overflow-wrap: anywhere; }
+.names { position: absolute; left: 640px; right: 60px; top: 440px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.nm { border: 5px solid var(--ink); border-radius: 16px; color: var(--ink); font-size: 32px; padding: 16px 6px; text-align: center; box-shadow: 6px 6px 0 var(--ink); position: relative; animation: pop .35s; text-transform: none; }
+.nm:nth-child(odd) { transform: rotate(-2deg); } .nm:nth-child(even) { transform: rotate(1.5deg); }
+.nm button { position: absolute; right: -10px; top: -12px; width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--ink); background: #fff; font-size: 16px; line-height: 1; opacity: 0; } .nm:hover button, .nm button:focus { opacity: 1; }
+@keyframes pop { from { scale: .3; } 70% { scale: 1.12; } }
+.go { position: absolute; left: 640px; top: 790px; display: flex; gap: 24px; align-items: center; font-size: 28px; } .go .btn { font-size: 40px; }
+/* pick + reveal */
+.head { position: absolute; left: 60px; right: 60px; top: 34px; display: flex; align-items: baseline; gap: 30px; } .head h1 { font-size: 72px; color: var(--gold); } .head p { font-size: 30px; }
+.choose { position: absolute; left: 100px; right: 100px; top: 220px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 34px; } .choose .nm { font-size: 40px; padding: 34px 6px; } .choose .wait { opacity: .4; }
+.lineup { position: absolute; left: 50px; right: 50px; top: 135px; bottom: 105px; display: grid; gap: 20px 22px; align-content: center; }
+.lc { padding: 10px 14px; display: flex; flex-direction: column; align-items: center; text-align: center; animation: pop .4s backwards; position: relative; } .lc .art { width: 96px; height: 96px; flex: none; } .lc h3 { font-size: 25px; margin: 5px 0 4px; } .lc p { font-size: 19px; line-height: 1.16; }
+.who { font-size: 20px; font-weight: 700; color: var(--ink); border: 3px solid var(--ink); border-radius: 99px; padding: 0 14px; margin-bottom: 4px; }
+.foot { position: absolute; left: 60px; bottom: 26px; display: flex; gap: 26px; align-items: center; font-size: 28px; } .foot .btn { font-size: 30px; }
+/* race */
+.top { position: absolute; left: 30px; right: 30px; top: 16px; height: 128px; display: flex; gap: 22px; align-items: center; } .top .logo { font-size: 42px; width: 245px; flex: none; } .top .logo b { animation: none; }
+.road { position: absolute; inset: 0; width: 1600px; height: 900px; }
+.now { flex: 1; height: 118px; display: flex; align-items: center; gap: 18px; padding: 8px 20px; min-width: 0; position: relative; overflow: hidden; } .now .art { width: 94px; height: 94px; flex: none; } .now h2 { font-size: 40px; text-transform: none; white-space: nowrap; } .now p { font-size: 23px; line-height: 1.15; } .now h2 small { font-size: 27px; opacity: .75; }
+#timer { position: absolute; left: 0; bottom: 0; height: 10px; width: 100%; background: var(--ink); transform-origin: 0 0; transform: scaleX(0); }
+.dieBox { width: 118px; height: 118px; flex: none; } .dieBox .die { width: 118px; } .roll { animation: roll .55s; } @keyframes roll { from { transform: rotate(-400deg) scale(.4); } 70% { transform: rotate(20deg) scale(1.15); } }
+.raceNo { width: 190px; flex: none; text-align: center; font-size: 34px; } .raceNo small { display: block; font-family: Fredoka; font-size: 20px; text-transform: none; line-height: 1.2; margin-top: 6px; color: var(--cream); }
+.tile { position: absolute; width: 92px; height: 92px; margin: -46px; border: 6px solid var(--ink); border-radius: 18px; background: var(--gold); color: var(--ink); display: grid; place-items: center; font: 25px Lilita; }
+.tile.w { background: #fff; } .tile.g { background: var(--green); font-size: 36px; } .tile.r { background: var(--red); color: #fff; } .tile.f { background: var(--gold); width: 122px; height: 122px; margin: -61px; font-size: 27px; } .tile.s { background: var(--green); width: 122px; height: 122px; margin: -61px; font-size: 40px; }
+.tok { position: absolute; width: 86px; height: 86px; margin: -48px -43px; transition: left .13s linear, top .13s linear, scale .2s; z-index: 5; } .tok.slide { transition: left .6s, top .6s; }
+.tok .art { width: 86px; height: 86px; filter: drop-shadow(0 0 0 #fff) drop-shadow(3px 4px 0 rgba(0,0,0,.5)); } .tok i { position: absolute; left: 50%; bottom: -13px; transform: translateX(-50%); font: 700 17px/20px Fredoka; color: var(--ink); border: 3px solid var(--ink); border-radius: 99px; padding: 0 9px; white-space: nowrap; }
+.tok.cur { z-index: 9; } .tok.cur .art { animation: bob .6s ease-in-out infinite alternate; } @keyframes bob { to { transform: translateY(-9px); } } .tok.hop .art { animation: hop .13s infinite alternate; } @keyframes hop { to { transform: translateY(-22px) rotate(6deg); } } .tok.down .art { transform: rotate(90deg); animation: none; }
+.strip { position: absolute; left: 22px; right: 22px; bottom: 14px; height: 176px; display: flex; gap: 9px; justify-content: center; } .pc { flex: 1; max-width: 200px; min-width: 0; border: 4px solid var(--ink); border-radius: 14px; background: var(--cream); color: var(--ink); text-align: center; overflow: hidden; transition: translate .2s; } .pc b { display: block; font-size: 20px; line-height: 28px; border-bottom: 4px solid var(--ink); white-space: nowrap; overflow: hidden; } .pc .art { width: 74px; height: 74px; margin: 6px auto 2px; } .pc span { display: block; font-size: 16px; font-weight: 600; line-height: 1.02; padding: 0 3px; height: 33px; } .pc em { font: 17px Lilita; display: block; } .pc.cur { translate: 0 -12px; background: var(--gold); } .pc.done { background: var(--green); }
+#over { position: absolute; inset: 0; z-index: 30; pointer-events: none; display: grid; place-items: center; } #over:empty { display: none; }
+.boom { position: relative; width: 760px; height: 700px; display: flex; flex-direction: column; align-items: center; justify-content: center; animation: boom .3s; } @keyframes boom { from { transform: scale(.2) rotate(-20deg); } 70% { transform: scale(1.1) rotate(3deg); } } .boom .starburst { position: absolute; width: 900px; left: -70px; top: -100px; } .boom .art { width: 190px; height: 190px; position: relative; } .boom h1 { position: relative; font-size: 92px; text-align: center; -webkit-text-stroke: 14px var(--ink); paint-order: stroke fill; color: var(--gold); transform: rotate(-4deg); margin: 8px 0; white-space: nowrap; } .boom p { position: relative; font-size: 31px; font-weight: 600; background: var(--cream); color: var(--ink); border: 4px solid var(--ink); border-radius: 12px; padding: 4px 18px; max-width: 640px; text-align: center; }
+.duo { position: relative; display: flex; gap: 50px; align-items: center; } .duo div { text-align: center; font-size: 30px; font-weight: 700; } .duo .die { width: 120px; margin: 10px auto; display: block; } .duo .lose { opacity: .45; }
+.float { position: absolute; z-index: 20; font: 34px Lilita; color: var(--gold); -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill; transform: translate(-50%, 0); white-space: nowrap; animation: float 1.2s forwards; } @keyframes float { to { transform: translate(-50%, -50px); } }
+/* results */
+.podium { position: absolute; left: 60px; top: 150px; width: 700px; } .pr { display: flex; align-items: center; gap: 22px; padding: 10px 22px; margin-bottom: 18px; font-size: 38px; animation: pop .4s backwards; } .pr .art { width: 88px; height: 88px; } .pr .big:first-child { font-size: 50px; width: 76px; } .pr small { display: block; font-size: 22px; font-weight: 500; } .pr .pts { margin-left: auto; font-size: 44px; }
+.table { position: absolute; left: 820px; right: 60px; top: 150px; } .tr { display: flex; align-items: center; gap: 14px; height: 52px; font-size: 27px; border-bottom: 3px solid var(--pine2); } .tr .dot { width: 26px; height: 26px; border-radius: 50%; border: 4px solid var(--ink); flex: none; } .tr .why { font-size: 18px; color: #cfe6d8; margin-left: auto; text-align: right; line-height: 1.1; } .tr .sc { font: 34px Lilita; width: 60px; text-align: right; color: var(--gold); }
+.champs { position: absolute; left: 40px; top: 170px; width: 760px; height: 620px; display: grid; place-items: center; } .champs .starburst { position: absolute; width: 860px; left: -50px; top: -120px; } .champs .in { position: relative; text-align: center; } .champs .art { width: 230px; margin: auto; } .champs h1 { font-size: 90px; color: var(--gold); -webkit-text-stroke: 14px var(--ink); paint-order: stroke fill; }
+@media (prefers-reduced-motion: reduce) { .star .art, .tok.cur .art { animation: none; } }
+</style></head><body>
+<div class="bgshape" style="left:14vw;top:-10vh;width:13vw;height:130vh;transform:rotate(16deg)"></div><div class="bgshape" style="right:-9vw;top:-16vh;width:34vw;height:34vw;border-radius:50%"></div><div class="bgshape" style="left:-12vw;bottom:-22vh;width:30vw;height:30vw;border-radius:50%"></div>
+<div id="stage"><div id="view" class="view"></div><div id="over"></div></div>
+<div id="tools"><button data-h="pause" id="pauseB">Pause</button><button id="fs">Full screen</button><button data-h="newgame">Start over</button></div><div id="msg" role="status"></div>
+<script>
+const $ = s => document.querySelector(s), view = $('#view'), over = $('#over'), stage = $('#stage');
+const fit = () => { const s = Math.min(innerWidth / 1600, innerHeight / 900); stage.style.transform = `scale(${s}) translate(-50%,-50%)`; }; addEventListener('resize', fit); fit();
+let S = null, pos = {}, cur = null, layoutKey = '', q = [], running = false, speed = 1;
+const wait = ms => new Promise(r => setTimeout(r, ms * speed));
+// ---------- sound
+let ac; addEventListener('pointerdown', () => { ac ||= new AudioContext(); ac.resume(); }); addEventListener('keydown', () => { ac ||= new AudioContext(); ac.resume(); });
+function tone(f, t = 0, d = .12, type = 'square', v = .07, to = f) { if (!ac || ac.state !== 'running') return; const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(to, s + d); g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(.001, s + d); o.connect(g).connect(ac.destination); o.start(s); o.stop(s + d); }
+const sfx = { roll: () => [0, .07, .13, .2, .3].forEach(t => tone(180 + Math.random() * 200, t, .05, 'triangle', .15)), hop: i => tone(330 + i * 45, 0, .1, 'square', .05, 480 + i * 45), burst: () => { tone(200, 0, .3, 'sawtooth', .08, 700); tone(880, .2, .25, 'square', .05); }, bad: () => { tone(400, 0, .4, 'sawtooth', .08, 90); }, win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * .12, .2, 'square', .06)), join: () => { tone(523, 0, .1); tone(784, .1, .15); } };
+// ---------- helpers
+const P = id => S.players.find(p => p.id === id) || { name: '?', color: '#fff', score: 0 };
+const RC = id => S.race?.racers.find(r => r.pid === id);
+const face = id => { const r = RC(id); return r ? (r.card === 'mystery' ? 'mystery' : r.key) : S.lineup.find(l => l.pid === id)?.key; };
+const ord = n => ['1st', '2nd', '3rd', '4th'][n - 1] || n + 'th';
+async function hostDo(name, extra = {}) { const r = await fetch('/api/' + name, { method: 'POST', body: JSON.stringify({ tv: true, ...extra }) }).then(r => r.json()).catch(() => ({ error: 'The game server has stopped.' })); if (r.error) { $('#msg').textContent = r.error; setTimeout(() => $('#msg').textContent = '', 3000); } }
+document.addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (!b) return; if (b.dataset.h === 'newgame' && !confirm('Start over? This clears all scores.')) return; hostDo(b.dataset.h, { target: b.dataset.t }); });
+$('#fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+addEventListener('mousemove', () => { $('#tools').classList.add('show'); clearTimeout(window.tt); window.tt = setTimeout(() => $('#tools').classList.remove('show'), 2500); });
+const nm = (p, x = '', cls = '') => `<div class="nm big ${cls}" style="background:${p.color}">${esc(p.name)}${x}</div>`;
+// ---------- track
+const pts = (() => { const a = []; for (let i = 0; i < 10; i++) a.push([112 + i * 144, 236]); a.push([1512, 324]); for (let i = 0; i < 9; i++) a.push([1404 - i * 148, 412]); a.push([92, 500]); for (let i = 0; i < 10; i++) a.push([206 + i * 143, 592]); return a.map(([x, y], i) => [x, y + (i % 10 === 0 ? 0 : (i % 2 ? 9 : -9))]); })();
+const tilt = i => ((i * 37) % 13) - 6;
+function road() {
+  const d = 'M' + pts.map(p => p.join(' ')).join('L');
+  return `<svg class="road" viewBox="0 0 1600 900" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="${d}" stroke="#111" stroke-width="42"/><path d="${d}" stroke="#fff6e0" stroke-width="29"/></svg>`;
+}
+function board() { return road() + pts.map(([x, y], i) => { const t = S.tiles[i]; const c = i === 0 ? 's' : i === S.fin ? 'f' : t === '+2' ? 'g' : t ? 'r' : i % 2 ? '' : 'w'; return `<div class="tile ${c}" style="left:${x}px;top:${y}px;transform:rotate(${tilt(i)}deg)">${i === 0 ? 'GO!' : i === S.fin ? 'FINISH' : t === 'TRIP' ? 'TRIP!' : t || ''}</div>`; }).join(''); }
+function place() {
+  const g = {}; for (const r of S.race.racers) (g[pos[r.pid]] ||= []).push(r.pid);
+  for (const [p, ids] of Object.entries(g)) { const n = ids.length, cols = n <= 1 ? 1 : n <= 4 ? 2 : 4, rows = Math.ceil(n / cols), sc = n === 1 ? 1 : n <= 2 ? .82 : n <= 4 ? .68 : .55, dx = n <= 4 ? 52 : 42, dy = n <= 4 ? 46 : 40;
+    ids.forEach((id, i) => { const el = document.getElementById('t' + id); if (!el) return; const [x, y] = pts[p]; el.style.left = x + (i % cols - (cols - 1) / 2) * dx + 'px'; el.style.top = y - 4 + (Math.floor(i / cols) - (rows - 1) / 2) * dy + 'px'; el.style.scale = id === cur && n > 1 ? Math.max(sc, .8) : sc; el.querySelector('i').style.display = n > 4 && id !== cur ? 'none' : ''; el.classList.toggle('cur', id === cur); }); }
+}
+function nowPanel() {
+  const r = RC(cur); if (!r || !$('.now')) return; const p = P(cur);
+  $('.now').className = 'now card ' + r.info.bg; $('.now').innerHTML = art(r.card === 'mystery' ? 'mystery' : r.key) + `<div><h2 class="big">${esc(p.name)} <small>${r.card === 'mystery' && r.key !== 'mystery' ? 'Mystery Present as ' : ''}${esc(r.info.name)}</small></h2><p>${esc(r.info.text)}</p></div><div id="timer"></div>`;
+  document.querySelectorAll('.pc').forEach(e => e.classList.toggle('cur', e.dataset.p === cur));
+}
+const status = r => { const i = S.race.places.indexOf(r.pid); return i >= 0 ? ord(i + 1) + '!' : r.skip ? 'Skips next' : r.pos ? 'Space ' + pos[r.pid] : 'At start'; };
+function strip() { $('.strip').innerHTML = S.race.order.map(id => { const r = RC(id), p = P(id); return `<div class="pc ${S.race.places.includes(id) ? 'done' : ''}" data-p="${id}"><b style="background:${p.color}">${esc(p.name)}</b>${art(face(id))}<span>${esc(r.info.name)}</span><em>${status(r)}</em></div>`; }).join(''); }
+// ---------- screens
+function render() {
+  const s = S; $('#pauseB').textContent = s.paused ? 'Resume' : 'Pause';
+  if (s.phase === 'race') {
+    const key = 'race' + s.raceNo; for (const r of s.race.racers) pos[r.pid] = r.pos;
+    if (layoutKey !== key || !$('.strip')) {
+      view.innerHTML = `<div class="top">${logo()}<div class="now card"></div><div class="dieBox"></div><div class="raceNo big">Race ${s.raceNo} of ${s.races}<small>Points: ${s.race.pay.join(' / ')}</small></div></div>${board()}${s.race.racers.map(r => `<div class="tok" id="t${r.pid}">${art(r.card === 'mystery' ? 'mystery' : r.key)}<i style="background:${P(r.pid).color}">${esc(P(r.pid).name)}</i></div>`).join('')}<div class="strip"></div>`;
+    }
+    layoutKey = key; cur = s.race.current; strip(); place(); nowPanel();
+    for (const r of s.race.racers) document.getElementById('t' + r.pid)?.classList.toggle('down', r.skip && !r.finished);
+    return;
+  }
+  layoutKey = s.phase; const n = s.players.length;
+  if (s.phase === 'lobby') {
+    const qrs = `<svg viewBox="-2 -2 33 33" shape-rendering="crispEdges"><path fill="#111" d="${s.qr.map((r, y) => [...r].map((v, x) => v === '1' ? `M${x} ${y}h1v1h-1z` : '').join('')).join('')}"/></svg>`;
+    view.innerHTML = `<div class="lobbyL">${logo()}</div><div class="star">${starburst()}${art('ginger')}</div><div class="join"><div class="qr">${qrs}</div><div><h2 class="big">Scan to play!</h2><p>Or open <b>${s.url.replace('http://', '')}</b> on your phone. Use the same Wi-Fi as this computer.</p></div></div><div class="names">${s.players.map(p => nm(p, `<button data-h="kick" data-t="${p.id}" aria-label="Remove ${esc(p.name)}">×</button>`)).join('')}</div><div class="go">${n >= 2 ? `<button class="btn" data-h="advance">Start the game</button><span>${n} in. Room for ${12 - n} more.</span>` : `<span>Waiting for racers. You need at least 2.</span>`}</div>`;
+  } else if (s.phase === 'pick') {
+    view.innerHTML = `<div class="head"><h1 class="big">Race ${s.raceNo}: pick your racer!</h1><p>Two choices on your phone. Keep it secret.</p></div><div class="choose">${s.players.map(p => nm(p, '', s.ready.includes(p.id) ? '' : 'wait')).join('')}</div><div class="foot"><button class="btn" data-h="advance">Pick for the rest</button><span>${s.ready.length} of ${n} ready</span></div>`;
+  } else if (s.phase === 'reveal') {
+    const m = s.lineup.length, cols = m <= 4 ? m : m <= 8 ? 4 : m <= 10 ? 5 : 6, seen = view.querySelector('.lineup');
+    if (seen && seen.children.length === m) { view.querySelector('.foot span').textContent = `${s.ready.length} of ${m} predictions in`; return; }
+    view.innerHTML = `<div class="head"><h1 class="big">Who's going to win?</h1><p>Predict on your phone. 2 points if you're right.</p></div><div class="lineup" style="grid-template-columns:repeat(${cols},1fr)">${s.lineup.map((l, i) => `<div class="lc card ${l.bg}" style="animation-delay:${i * .12}s"><div class="who" style="background:${P(l.pid).color}">${esc(P(l.pid).name)}</div>${art(l.key)}<h3 class="big">${esc(l.name)}</h3><p>${esc(l.text)}</p></div>`).join('')}</div><div class="foot"><button class="btn" data-h="advance">Start the race</button><span>${s.ready.length} of ${m} predictions in</span></div>`;
+  } else {
+    const rank = [...s.players].sort((a, b) => b.score - a.score), gained = id => s.results?.find(r => r.pid === id)?.gained || [];
+    const table = `<div class="table">${rank.map(p => `<div class="tr"><div class="dot" style="background:${p.color}"></div><b>${esc(p.name)}</b><span class="why">${gained(p.id).map(g => `+${g.pts} ${esc(g.why)}`).join('<br>')}</span><span class="sc">${p.score}</span></div>`).join('')}</div>`;
+    if (s.phase === 'results') view.innerHTML = `<div class="head"><h1 class="big">Race ${s.raceNo} results</h1></div><div class="podium">${s.race.places.slice(0, s.race.pay.length).map((id, i) => `<div class="pr card ${['gold', 'white', 'green', 'red'][i]}" style="animation-delay:${i * .15}s"><span class="big">${ord(i + 1)}</span>${art(face(id))}<b>${esc(P(id).name)}<small>${esc(RC(id).info.name)}</small></b><span class="big pts">+${s.race.pay[i]}</span></div>`).join('')}</div>${table}<div class="foot"><button class="btn" data-h="advance">Next race</button></div>`;
+    else { const top = rank.filter(p => p.score === rank[0]?.score); view.innerHTML = `<div class="champs">${starburst()}<div class="in">${art(face(top[0]?.id) || 'santa')}<h1 class="big">${top.map(p => esc(p.name)).join(' & ')}</h1><p class="big" style="font-size:44px">${top.length > 1 ? 'Christmas co-champions!' : 'Christmas champion!'}</p></div></div><div class="head"><h1 class="big">Final scores</h1></div>${table}<div class="foot"><button class="btn" data-h="advance">Play again</button></div>`; sfx.win(); }
+  }
+}
+// ---------- event playback
+async function play(e) {
+  const el = id => document.getElementById('t' + id); const t0 = performance.now(); const rest = async () => { const left = e.ms * speed - (performance.now() - t0); if (left > 0) await new Promise(r => setTimeout(r, left)); };
+  if (e.t === 'turn') { cur = e.pid; place(); nowPanel(); $('.dieBox').innerHTML = ''; el(e.pid)?.classList.remove('down'); }
+  if (e.t === 'roll') { $('.dieBox').innerHTML = die(e.face, 'roll'); sfx.roll(); }
+  if (e.t === 'move') {
+    if (!e.hop) { sfx.burst(); e.list.forEach(m => { pos[m.pid] = m.to; el(m.pid)?.classList.add('slide'); }); place(); await rest(); e.list.forEach(m => el(m.pid)?.classList.remove('slide')); return; }
+    const far = Math.max(...e.list.map(m => Math.abs(m.to - m.from))); e.list.forEach(m => el(m.pid)?.classList.add('hop'));
+    for (let i = 1; i <= far; i++) { for (const m of e.list) if (i <= Math.abs(m.to - m.from)) pos[m.pid] = m.from + i * Math.sign(m.to - m.from); place(); sfx.hop(i); await wait(130); }
+    e.list.forEach(m => { el(m.pid)?.classList.remove('hop'); const c = document.querySelector(`.pc[data-p="${m.pid}"] em`); if (c) c.textContent = m.to ? 'Space ' + m.to : 'At start'; });
+  }
+  if (e.t === 'burst') { const bad = /TRIP|SKIP|TANGLED|DENSE|SPLAT|CRUMBLED|BONK|COOKIE/.test(e.title); if (/TRIP|TANGLED|DENSE|SPLAT/.test(e.title)) el(e.pid)?.classList.add('down'); bad ? sfx.bad() : sfx.burst(); over.innerHTML = `<div class="boom">${starburst(bad ? '#d7192d' : '#1f9d5b')}${art(face(e.pid))}<h1 class="big" style="font-size:${Math.min(92, 1100 / e.title.length)}px">${esc(e.title)}</h1><p>${esc(e.sub)}</p></div>`; }
+  if (e.t === 'finish') { sfx.win(); over.innerHTML = `<div class="boom">${starburst('#ffc93c')}${art(face(e.pid))}<h1 class="big" style="color:#fff6e0">${ord(e.place)} place!</h1><p>${esc(P(e.pid).name)}</p></div>`; }
+  if (e.t === 'duel') { sfx.roll(); const side = (id, d) => `<div class="${e.win === id ? '' : 'lose'}">${art(face(id))}${die(d, 'roll')}${esc(P(id).name)}</div>`; over.innerHTML = `<div class="boom">${starburst('#4aa8ff')}<h1 class="big">Snowball duel!</h1><div class="duo">${side(e.a, e.da)}${side(e.b, e.db)}</div><p>${esc(P(e.win).name)} moves 2</p></div>`; }
+  if (e.t === 'note' || e.t === 'skip') { const k = el(e.pid); if (k) { const f = document.createElement('div'); f.className = 'float'; f.textContent = e.text; f.style.left = Math.max(150, Math.min(1450, parseFloat(k.style.left))) + 'px'; f.style.top = parseFloat(k.style.top) - 80 + 'px'; view.append(f); setTimeout(() => f.remove(), 1200); } if (e.t === 'skip') sfx.bad(); }
+  await rest(); over.innerHTML = '';
+}
+async function pump() {
+  if (running) return; running = true;
+  while (q.length) {
+    const m = q.shift();
+    try {
+      if (m.type === 'state') { const had = S?.players.length || 0; S = m; render(); if (m.phase === 'lobby' && m.players.length > had) sfx.join(); if (m.deadline > 0) timer(m.deadline); }
+      if (m.type === 'events' && S) { speed = m.speed; timer(0); for (const e of m.list) if ($('.strip')) await play(e); }
+      if (m.type === 'timer') timer(m.ms); if (m.type === 'paused') { $('#pauseB').textContent = m.paused ? 'Resume' : 'Pause'; if (m.paused) timer(0); $('#msg').textContent = m.paused ? 'Paused' : ''; }
+    } catch (err) { console.error(err); }
+  }
+  running = false;
+}
+function timer(ms) { const t = $('#timer'); if (!t) return; t.getAnimations().forEach(a => a.cancel()); if (ms) t.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: ms, fill: 'forwards' }); }
+const es = new EventSource('/events?tv=1');
+es.onmessage = e => { const m = JSON.parse(e.data); if (m.type === 'reset') { q = []; over.innerHTML = ''; layoutKey = ''; } else { q.push(m); } pump(); };
+es.onerror = () => { $('#msg').textContent = 'Lost the game server. Is it still running?'; }; es.onopen = () => { $('#msg').textContent = ''; };
+</script></body></html>

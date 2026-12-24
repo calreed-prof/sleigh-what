@@ -1,0 +1,70 @@
+# Contributing
+
+These rules apply to everyone, people and AI agents alike.
+
+## Rules
+
+1. **Add no dependencies.** The game must run with `node server.js` and nothing else. No npm packages, build step or framework.
+2. **Work offline.** Don't load anything from the internet while the game runs. Fonts, art and sounds live in this repository.
+3. **Keep the rules on the server.** `engine.js` decides everything that happens. The TV and phones only display it and send choices.
+4. **Never trust a phone.** Check every request on the server, and pass player names through `esc()` before putting them in HTML.
+5. **Don't spoil results.** Phones must not learn an outcome before the TV has shown it.
+6. **Keep it family-friendly.** No alcohol, smoking, crude jokes or gore.
+7. **Keep it readable from a couch.** Card text is 110 characters or fewer, in plain words.
+8. **Commit no personal information.** No real names, addresses, passwords or keys, including in tests.
+9. **Run `npm test` before every commit.** Run `npm run balance` too if you touched a power, the track or the scoring.
+
+## Where things are
+
+| File | What it does |
+|---|---|
+| `racers.js` | Racer names, card text, and every power's numbers (`P`) |
+| `engine.js` | Turns, movement, powers, scoring, and the `bot` used for testing |
+| `server.js` | Web server, joining, timers, and what each screen is sent |
+| `qr.js` | Makes the QR code |
+| `sim.js` | Simulates thousands of races to check balance |
+| `public/tv.html` | TV screens, animation and sound |
+| `public/phone.html` | Phone controller |
+| `public/art.js` | Racer drawings, dice, starbursts and the title |
+| `public/style.css` | Shared colors, fonts, cards and buttons |
+| `test/` | Rules tests, and full games played by simulated phones |
+
+## How a turn works
+
+1. A phone sends a choice to `/api/act`.
+2. `engine.js` applies it and adds events such as `roll`, `move` and `burst` to a list. Each event says how many milliseconds it takes to show.
+3. The server sends the events to the TV and tells the phones to wait.
+4. When that time has passed, the server sends every phone the new state.
+
+Give any new event a realistic `ms`, and handle it in `play()` in `tv.html`. Otherwise the TV and phones drift apart.
+
+## Game rules to preserve
+
+- Powers don't set off other powers. Only a racer's main move triggers passing and landing effects.
+- Reactions (`reacted`) work once per round.
+- A racer who has just skipped a turn can't be tripped again until they finish their next one (`grace`).
+- Use `trip()` and `relocate()` instead of setting `skip` or `pos` directly. Check `blocked()` before attacking someone, so myrrh works.
+- After moving someone, check whether they finished or the race ended (`race.over`) before doing more.
+
+## Add or change a racer
+
+1. Add it to `R` in `racers.js`, with its numbers in `P`. Build the card text from those numbers so they always match.
+2. Add its behavior to `engine.js`. If it gives the player a choice, add that to `options()`, `act()` and `bot()`.
+3. Draw it in `public/art.js` under the same key, in a 100 x 100 box with thick black outlines and a big expression.
+4. Add a test to `test/rules.test.js`.
+5. Run `npm run balance`. The first three columns show points earned compared with the average racer for 5, 8 and 12 players. Aim for **0.5 to 1.6** in all three.
+
+Keep at least 24 racers, so 12 players can be dealt two each.
+
+## Look and feel
+
+Sticker style: pine green background, holly red, gold and cream, thick black outlines, hard shadows and slight tilts. Chango is only for the title, Lilita One is for headings and buttons, and Fredoka is for everything else.
+
+If you change a screen, look at it in a browser with 2 players and with 12. Check the TV at 1600 x 900 and the phone at 375 pixels wide. You can open `http://localhost:3000/play` to see the phone screen on the computer running the game.
+
+## Submitting a change
+
+1. Make a branch. Don't commit straight to `main`.
+2. Keep each pull request to one change.
+3. Say what changed for players, how you tested it, and what you couldn't test. Include a screenshot for visual changes and the balance table for power changes.
+4. Never say something was tested on real phones or a TV unless it was.

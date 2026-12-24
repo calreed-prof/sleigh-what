@@ -1,0 +1,12 @@
+{
+  "name": "sleigh-what",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A Christmas party racing game. The TV shows the race and phones are the controllers.",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test --test-concurrency=2 test/*.test.js",
+    "balance": "node sim.js"
+  },
+  "engines": { "node": ">=20" }
+}
