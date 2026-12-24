@@ -5,7 +5,7 @@ for (const n of [12, 8, 5]) {
   const s = Object.fromEntries(Object.keys(R).map(k => [k, { pts: 0, win: 0, c: 0 }])); let ms = 0, turns = 0, stuck = 0, choices = 0;
   for (let i = 0; i < N; i++) {
     const g = new Game(); for (let k = 0; k < n; k++) g.addPlayer('p' + k, 'P' + k);
-    g.raceNo = 0; g.deal(); for (const p of g.players) g.pick(p.id, g.hands[p.id][g.rand(2)]);
+    g.raceNo = 0; g.deal(); for (const p of g.players) g.pick(p.id, g.hands[p.id][g.rand(g.hands[p.id].length)]);
     g.reveal(); g.startRace(); let a = 0;
     while (g.phase === 'race' && a++ < 3000) { const c = g.current().pid; const m = bot(g, c); if (!g.act(c, ...m)) throw Error('illegal ' + m + ' ' + JSON.stringify(g.race.racers[c])); choices++; for (const r of Object.values(g.race.racers)) if (!Number.isInteger(r.pos) || r.pos < 0 || r.pos > 30) throw Error('bad pos'); }
     if (g.phase === 'race' || g.race.places.length < g.race.pay.length) stuck++;

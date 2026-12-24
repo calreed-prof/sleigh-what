@@ -8,7 +8,7 @@ function payout(n, race) {
   return n === 2 ? row.slice(0, 1) : row;
 }
 class Game {
-  constructor(rng = Math.random) { this.rng = rng; this.phase = 'lobby'; this.players = []; this.raceNo = 0; this.hands = {}; this.picks = {}; this.predictions = {}; this.race = null; this.results = null; }
+  constructor(rng = Math.random) { this.rng = rng; this.phase = 'lobby'; this.players = []; this.raceNo = 0; this.hands = {}; this.picks = {}; this.predictions = {}; this.race = null; this.results = null; this.mode = 'random'; this.draft = null; }
   // ---------- helpers
   rand(n) { return Math.floor(this.rng() * n); }
   shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = this.rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -25,25 +25,56 @@ class Game {
   // ---------- lobby and race setup
   addPlayer(id, name) {
     if (this.players.length >= 12) return 'The game is full (12 players).';
+    if (this.phase !== 'lobby' && this.free().length - (this.phase === 'draft' ? this.draft.order.length - this.draft.at : 0) < 1) return 'Every racer is taken. Join the next game!';
     const used = this.players.map(p => p.color);
-    this.players.push({ id, name, color: COLORS.find(c => !used.includes(c)), score: 0 });
+    this.players.push({ id, name, color: COLORS.find(c => !used.includes(c)), score: 0, team: [], raced: [] });
+    if (this.phase !== 'lobby') this.fillTeams();
     return null;
   }
   removePlayer(id) { this.players = this.players.filter(p => p.id !== id); }
+  // Teams: everyone owns racers for the whole game and races each of them once.
+  // 28 racers cover three each for up to 9 players. Bigger groups get two each,
+  // and choose either one again for the last race.
+  teamSize(n = this.players.length) { return Math.min(RACES, Math.floor(Object.keys(R).length / Math.max(1, n))); }
+  owner(key) { return this.players.find(p => p.team?.includes(key))?.id || null; }
+  free() { return Object.keys(R).filter(k => !this.owner(k)); }
+  begin() {
+    this.players.forEach(p => { p.team = []; p.raced = []; });
+    if (this.mode !== 'draft') return this.deal();
+    const base = this.shuffle(this.players.map(p => p.id)), rounds = this.teamSize(), order = [];
+    for (let r = 0; r < rounds; r++) order.push(...(r % 2 ? base.slice().reverse() : base)); // snake: 1-2-3, 3-2-1, 1-2-3
+    this.draft = { order, at: 0, rounds, n: base.length, size: rounds }; this.phase = 'draft';
+  }
+  drafter() { return this.phase === 'draft' ? this.draft.order[this.draft.at] : null; }
+  draftPick(id, key) {
+    if (this.drafter() !== id || !Object.hasOwn(R, key) || this.owner(key)) return false;
+    this.player(id).team.push(key); this.draft.at++;
+    if (this.draft.at >= this.draft.order.length) this.deal();
+    return true;
+  }
+  autoDraft() { const f = this.free(); return this.draftPick(this.drafter(), f[this.rand(f.length)]); }
+  // Gives racers to anyone without a team: everyone in random mode, or someone who joined late.
+  fillTeams() {
+    const drafting = this.phase === 'draft' ? this.draft.order : [];
+    const without = this.players.filter(p => !p.team?.length && !drafting.includes(p.id)), size = this.draft?.size || this.teamSize();
+    let deck = this.shuffle(this.free());
+    if (this.phase === 'draft') deck = deck.slice(this.draft.order.length - this.draft.at); // leave enough for the draft
+    for (let k = 0; k < size; k++) for (const p of without) if (deck.length) (p.team ||= []).push(deck.pop());
+    for (const p of without) p.raced ||= [];
+  }
   deal() {
     this.raceNo++; this.phase = 'pick'; this.picks = {}; this.predictions = {}; this.hands = {}; this.race = null;
-    // Prefer racers a player hasn't raced yet.
-    const deck = this.shuffle(Object.keys(R));
+    this.fillTeams();
     for (const p of this.players) {
-      const seen = p.seen || [];
-      const hand = [];
-      for (let k = 0; k < 2; k++) { let i = deck.findIndex(c => !seen.includes(c)); if (i < 0) i = 0; hand.push(deck.splice(i, 1)[0]); }
-      this.hands[p.id] = hand; p.seen = [...seen, ...hand];
+      const fresh = p.team.filter(k => !p.raced.includes(k));
+      this.hands[p.id] = fresh.length ? fresh : p.team.slice();
+      if (this.hands[p.id].length === 1) this.picks[p.id] = this.hands[p.id][0];
     }
+    if (Object.keys(this.picks).length === this.players.length) this.reveal(); // nobody has a choice left
   }
   pick(id, key) { if (this.phase === 'pick' && this.hands[id]?.includes(key)) { this.picks[id] = key; return true; } return false; }
   reveal() {
-    for (const p of this.players) if (this.hands[p.id] && !this.picks[p.id]) this.picks[p.id] = this.hands[p.id][this.rand(2)];
+    for (const p of this.players) if (this.hands[p.id] && !this.picks[p.id]) this.picks[p.id] = this.hands[p.id][this.rand(this.hands[p.id].length)];
     this.phase = 'reveal';
   }
   predict(id, target) { if (this.phase === 'reveal' && id !== target && this.picks[id] && this.picks[target]) { this.predictions[id] = target; return true; } return false; }
@@ -51,6 +82,7 @@ class Game {
     const ids = this.shuffle(Object.keys(this.picks).filter(id => this.player(id)));
     this.race = { order: ids, n: ids.length, idx: -1, racers: {}, step: null, places: [], events: [], over: false, pay: payout(ids.length, this.raceNo), extras: {}, turnNo: 0 };
     for (const id of ids) this.race.racers[id] = { pid: id, card: this.picks[id], key: this.picks[id], pos: 0, skip: false, grace: false, finished: false, turns: 0, used: {}, reacted: false, coal: 0 };
+    for (const id of ids) (this.player(id).raced ||= []).push(this.picks[id]);
     for (const r of this.live()) if (r.card === 'mystery') this.newMystery(r);
     this.phase = 'race';
     this.nextTurn();
@@ -279,7 +311,7 @@ class Game {
     for (const p of this.players) rows.push({ pid: p.id, gained: g.extras[p.id] || [] });
     this.results = rows; this.phase = this.raceNo >= RACES ? 'final' : 'results';
   }
-  resetForNewGame() { this.players.forEach(p => { p.score = 0; p.seen = []; }); this.raceNo = 0; this.phase = 'lobby'; this.race = null; this.results = null; }
+  resetForNewGame() { this.players.forEach(p => { p.score = 0; p.team = []; p.raced = []; }); this.picks = {}; this.hands = {}; this.predictions = {}; this.draft = null; this.raceNo = 0; this.phase = 'lobby'; this.race = null; this.results = null; }
 }
 // A sensible player, used for balance testing.
 function bot(g, pid) {

@@ -2,7 +2,14 @@
 
 A Christmas party racing game for 2-12 people. One computer runs the game and shows the race on the TV. Everyone else plays from their phone's browser, with nothing to install.
 
-Each game is three races. Before each race you secretly pick one of two racers, each with a rule-bending power, and predict who will win.
+Each game is three races. You get a team of racers, each with a rule-bending power. Before each race you secretly choose which one to send, then predict who will win.
+
+The host chooses how teams are made, on the TV or on the first player's phone:
+
+- **Random racers:** everyone is dealt a team.
+- **Snake draft:** players take turns choosing. The order reverses each round, so whoever picks last in one round picks first in the next.
+
+With 2-9 players, everyone gets three racers and races each one once. With 10-12 players there are only enough for two each, so you race both, then choose either one again for the last race.
 
 ## Play
 
@@ -22,7 +29,7 @@ Each game is three races. Before each race you secretly pick one of two racers, 
 | The QR code shows the wrong address | Start with `HOST_IP=192.168.x.x node server.js`. |
 | Port 3000 is in use | Start with `PORT=3001 node server.js`. |
 | Phones keep going to sleep | On iPhone: Settings > Display & Brightness > Auto-Lock > Never. A phone that locks rejoins when you wake it. |
-| Turns feel rushed | Start with `TURN_SECONDS=25 node server.js`. The default is 15. |
+| Turns feel rushed | Start with `TURN_SECONDS=25 node server.js`. The default is 15. For draft picks, use `DRAFT_SECONDS`. The default is 30. |
 
 Move the mouse on the TV screen to see **Pause**, **Full screen** and **Start over**.
 

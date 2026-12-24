@@ -19,7 +19,7 @@ These rules apply to everyone, people and AI agents alike.
 | File | What it does |
 |---|---|
 | `racers.js` | Racer names, card text, and every power's numbers (`P`) |
-| `engine.js` | Turns, movement, powers, scoring, and the `bot` used for testing |
+| `engine.js` | Teams, the snake draft, turns, movement, powers, scoring, and the `bot` used for testing |
 | `server.js` | Web server, joining, timers, and what each screen is sent |
 | `qr.js` | Makes the QR code |
 | `sim.js` | Simulates thousands of races to check balance |
@@ -44,6 +44,7 @@ Give any new event a realistic `ms`, and handle it in `play()` in `tv.html`. Oth
 - Reactions (`reacted`) work once per round.
 - A racer who has just skipped a turn can't be tripped again until they finish their next one (`grace`).
 - Use `trip()` and `relocate()` instead of setting `skip` or `pos` directly. Check `blocked()` before attacking someone, so myrrh works.
+- Everyone on a team races once before anyone on it races again (`raced`).
 - After moving someone, check whether they finished or the race ended (`race.over`) before doing more.
 
 ## Add or change a racer
@@ -54,7 +55,7 @@ Give any new event a realistic `ms`, and handle it in `play()` in `tv.html`. Oth
 4. Add a test to `test/rules.test.js`.
 5. Run `npm run balance`. The first three columns show points earned compared with the average racer for 5, 8 and 12 players. Aim for **0.5 to 1.6** in all three.
 
-Keep at least 24 racers, so 12 players can be dealt two each.
+Racers are never shared, so the number of racers sets the team size (`teamSize()`). The current 28 cover three each for up to 9 players and two each for 10-12. Never go below 24. Reaching 36 would give 12 players three each.
 
 ## Look and feel
 

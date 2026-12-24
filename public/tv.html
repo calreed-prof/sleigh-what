@@ -15,11 +15,16 @@ html, body { height: 100%; overflow: hidden; }
 .join { position: absolute; left: 860px; top: 60px; width: 680px; display: flex; gap: 34px; align-items: center; }
 .qr { background: #fff; border: 7px solid var(--ink); border-radius: 22px; box-shadow: 10px 10px 0 var(--ink); padding: 14px; width: 300px; flex: none; transform: rotate(2deg); } .qr svg { display: block; width: 100%; }
 .join h2 { font-size: 58px; color: var(--gold); } .join p { font-size: 27px; margin-top: 14px; overflow-wrap: anywhere; }
-.names { position: absolute; left: 640px; right: 60px; top: 440px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
-.nm { border: 5px solid var(--ink); border-radius: 16px; color: var(--ink); font-size: 32px; padding: 16px 6px; text-align: center; box-shadow: 6px 6px 0 var(--ink); position: relative; animation: pop .35s; text-transform: none; }
+.names { position: absolute; left: 640px; right: 60px; top: 408px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 20px; }
+.nm { border: 5px solid var(--ink); border-radius: 16px; color: var(--ink); font-size: 32px; padding: 11px 6px; text-align: center; box-shadow: 6px 6px 0 var(--ink); position: relative; animation: pop .35s; text-transform: none; }
 .nm:nth-child(odd) { transform: rotate(-2deg); } .nm:nth-child(even) { transform: rotate(1.5deg); }
 .nm button { position: absolute; right: -10px; top: -12px; width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--ink); background: #fff; font-size: 16px; line-height: 1; opacity: 0; } .nm:hover button, .nm button:focus { opacity: 1; }
 @keyframes pop { from { scale: .3; } 70% { scale: 1.12; } }
+.modes { position: absolute; left: 640px; right: 60px; top: 672px; display: flex; gap: 20px; } .mode { flex: 1; border: 5px solid var(--ink); border-radius: 16px; background: var(--pine2); color: #fff; padding: 10px 20px; text-align: left; font-size: 21px; line-height: 1.2; } .mode b { display: block; font-size: 30px; } .mode.on { background: var(--cream); color: var(--ink); box-shadow: 6px 6px 0 var(--ink); }
+/* draft */
+.dhead { position: absolute; left: 40px; right: 40px; top: 20px; height: 112px; display: flex; align-items: center; gap: 26px; padding: 0 28px; overflow: hidden; } .dhead h1 { font-size: 58px; white-space: nowrap; text-transform: none; } .dhead p { font-size: 26px; margin-left: auto; text-align: right; line-height: 1.15; }
+.pool { position: absolute; left: 40px; right: 40px; top: 156px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 13px 16px; } .dc { height: 146px; border: 4px solid var(--ink); border-radius: 14px; color: var(--ink); text-align: center; padding: 6px 4px; position: relative; box-shadow: 4px 4px 0 var(--ink); overflow: hidden; } .dc.gold { background: var(--gold); } .dc.red { background: var(--red); color: #fff; } .dc.green { background: var(--green); } .dc.white { background: #fff; } .dc .art { width: 78px; height: 78px; margin: 0 auto 4px; } .dc h3 { font-size: 21px; } .dc.taken { background: #0b3a28; color: #9dbcab; box-shadow: none; } .dc.taken .art { opacity: .4; } .dc .own { position: absolute; left: 50%; top: 40px; transform: translateX(-50%) rotate(-5deg); font-size: 24px; color: var(--ink); border: 4px solid var(--ink); border-radius: 10px; padding: 4px 14px; white-space: nowrap; }
+.upnext { position: absolute; left: 40px; right: 40px; bottom: 18px; display: flex; gap: 12px; align-items: center; font-size: 24px; } .upnext i { font: 22px Lilita; color: var(--ink); border: 4px solid var(--ink); border-radius: 10px; padding: 5px 13px; white-space: nowrap; } .upnext .btn { margin-left: auto; font-size: 21px; padding: 8px 16px; }
 .go { position: absolute; left: 640px; top: 790px; display: flex; gap: 24px; align-items: center; font-size: 28px; } .go .btn { font-size: 40px; }
 /* pick + reveal */
 .head { position: absolute; left: 60px; right: 60px; top: 34px; display: flex; align-items: baseline; gap: 30px; } .head h1 { font-size: 72px; color: var(--gold); } .head p { font-size: 30px; }
@@ -69,7 +74,7 @@ const RC = id => S.race?.racers.find(r => r.pid === id);
 const face = id => { const r = RC(id); return r ? (r.card === 'mystery' ? 'mystery' : r.key) : S.lineup.find(l => l.pid === id)?.key; };
 const ord = n => ['1st', '2nd', '3rd', '4th'][n - 1] || n + 'th';
 async function hostDo(name, extra = {}) { const r = await fetch('/api/' + name, { method: 'POST', body: JSON.stringify({ tv: true, ...extra }) }).then(r => r.json()).catch(() => ({ error: 'The game server has stopped.' })); if (r.error) { $('#msg').textContent = r.error; setTimeout(() => $('#msg').textContent = '', 3000); } }
-document.addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (!b) return; if (b.dataset.h === 'newgame' && !confirm('Start over? This clears all scores.')) return; hostDo(b.dataset.h, { target: b.dataset.t }); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (!b) return; if (b.dataset.h === 'newgame' && !confirm('Start over? This clears all scores.')) return; hostDo(b.dataset.h, { target: b.dataset.t, mode: b.dataset.m }); });
 $('#fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 addEventListener('mousemove', () => { $('#tools').classList.add('show'); clearTimeout(window.tt); window.tt = setTimeout(() => $('#tools').classList.remove('show'), 2500); });
 const nm = (p, x = '', cls = '') => `<div class="nm big ${cls}" style="background:${p.color}">${esc(p.name)}${x}</div>`;
@@ -108,9 +113,12 @@ function render() {
   layoutKey = s.phase; const n = s.players.length;
   if (s.phase === 'lobby') {
     const qrs = `<svg viewBox="-2 -2 33 33" shape-rendering="crispEdges"><path fill="#111" d="${s.qr.map((r, y) => [...r].map((v, x) => v === '1' ? `M${x} ${y}h1v1h-1z` : '').join('')).join('')}"/></svg>`;
-    view.innerHTML = `<div class="lobbyL">${logo()}</div><div class="star">${starburst()}${art('ginger')}</div><div class="join"><div class="qr">${qrs}</div><div><h2 class="big">Scan to play!</h2><p>Or open <b>${s.url.replace('http://', '')}</b> on your phone. Use the same Wi-Fi as this computer.</p></div></div><div class="names">${s.players.map(p => nm(p, `<button data-h="kick" data-t="${p.id}" aria-label="Remove ${esc(p.name)}">×</button>`)).join('')}</div><div class="go">${n >= 2 ? `<button class="btn" data-h="advance">Start the game</button><span>${n} in. Room for ${12 - n} more.</span>` : `<span>Waiting for racers. You need at least 2.</span>`}</div>`;
+    view.innerHTML = `<div class="lobbyL">${logo()}</div><div class="star">${starburst()}${art('ginger')}</div><div class="join"><div class="qr">${qrs}</div><div><h2 class="big">Scan to play!</h2><p>Or open <b>${s.url.replace('http://', '')}</b> on your phone. Use the same Wi-Fi as this computer.</p></div></div><div class="names">${s.players.map(p => nm(p, `<button data-h="kick" data-t="${p.id}" aria-label="Remove ${esc(p.name)}">×</button>`)).join('')}</div><div class="modes">${[['random', `${s.teamSize} random racers`, 'Dealt out by luck'], ['draft', 'Snake draft', `Take turns choosing ${s.teamSize} each`]].map(([m, t, d]) => `<button class="mode ${s.mode === m ? 'on' : ''}" data-h="mode" data-m="${m}" aria-pressed="${s.mode === m}"><b class="big">${t}</b>${d}</button>`).join('')}</div><div class="go">${n >= 2 ? `<button class="btn" data-h="advance">Start the game</button><span>${n} in. Room for ${12 - n} more.</span>` : `<span>Waiting for racers. You need at least 2.</span>`}</div>`;
+  } else if (s.phase === 'draft') {
+    const d = s.draft, who = P(d.current);
+    view.innerHTML = `<div class="dhead card" style="background:${who.color}"><h1 class="big">${esc(who.name)}, pick a racer!</h1><p><b>Round ${d.round} of ${d.rounds}</b><br>Read every power on your phone</p><div id="timer"></div></div><div class="pool">${d.pool.map(c => `<div class="dc ${c.bg} ${c.owner ? 'taken' : ''}">${art(c.key)}<h3 class="big">${esc(c.name)}</h3>${c.owner ? `<div class="own big" style="background:${P(c.owner).color}">${esc(P(c.owner).name)}</div>` : ''}</div>`).join('')}</div><div class="upnext"><b>Up next:</b>${d.next.slice(1).map(id => `<i style="background:${P(id).color}">${esc(P(id).name)}</i>`).join('') || 'Race time!'}<button class="btn" data-h="advance">Pick for them</button></div>`;
   } else if (s.phase === 'pick') {
-    view.innerHTML = `<div class="head"><h1 class="big">Race ${s.raceNo}: pick your racer!</h1><p>Two choices on your phone. Keep it secret.</p></div><div class="choose">${s.players.map(p => nm(p, '', s.ready.includes(p.id) ? '' : 'wait')).join('')}</div><div class="foot"><button class="btn" data-h="advance">Pick for the rest</button><span>${s.ready.length} of ${n} ready</span></div>`;
+    view.innerHTML = `<div class="head"><h1 class="big">Race ${s.raceNo}: pick your racer!</h1><p>Choose from your team on your phone. Keep it secret.</p></div><div class="choose">${s.players.map(p => nm(p, '', s.ready.includes(p.id) ? '' : 'wait')).join('')}</div><div class="foot"><button class="btn" data-h="advance">Pick for the rest</button><span>${s.ready.length} of ${n} ready</span></div>`;
   } else if (s.phase === 'reveal') {
     const m = s.lineup.length, cols = m <= 4 ? m : m <= 8 ? 4 : m <= 10 ? 5 : 6, seen = view.querySelector('.lineup');
     if (seen && seen.children.length === m) { view.querySelector('.foot span').textContent = `${s.ready.length} of ${m} predictions in`; return; }
@@ -144,14 +152,15 @@ async function pump() {
   while (q.length) {
     const m = q.shift();
     try {
-      if (m.type === 'state') { const had = S?.players.length || 0; S = m; render(); if (m.phase === 'lobby' && m.players.length > had) sfx.join(); if (m.deadline > 0) timer(m.deadline); }
+      if (m.type === 'state') { const had = S?.players.length || 0; S = m; render(); if (m.phase === 'lobby' && m.players.length > had) sfx.join(); const taken = m.draft?.pool.filter(c => c.owner).length || 0; if (taken > drafted) sfx.burst(); drafted = taken; if (m.deadline > 0) timer(m.deadline, total); }
       if (m.type === 'events' && S) { speed = m.speed; timer(0); for (const e of m.list) if ($('.strip')) await play(e); }
-      if (m.type === 'timer') timer(m.ms); if (m.type === 'paused') { $('#pauseB').textContent = m.paused ? 'Resume' : 'Pause'; if (m.paused) timer(0); $('#msg').textContent = m.paused ? 'Paused' : ''; }
+      if (m.type === 'timer') { total = m.ms; timer(m.ms); } if (m.type === 'paused') { $('#pauseB').textContent = m.paused ? 'Resume' : 'Pause'; if (m.paused) timer(0); $('#msg').textContent = m.paused ? 'Paused' : ''; }
     } catch (err) { console.error(err); }
   }
   running = false;
 }
-function timer(ms) { const t = $('#timer'); if (!t) return; t.getAnimations().forEach(a => a.cancel()); if (ms) t.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: ms, fill: 'forwards' }); }
+let total = 0, drafted = 0;
+function timer(ms, of = ms) { const t = $('#timer'); if (!t) return; t.getAnimations().forEach(a => a.cancel()); if (ms) t.animate([{ transform: `scaleX(${Math.min(1, ms / (of || ms))})` }, { transform: 'scaleX(0)' }], { duration: ms, fill: 'forwards' }); }
 const es = new EventSource('/events?tv=1');
 es.onmessage = e => { const m = JSON.parse(e.data); if (m.type === 'reset') { q = []; over.innerHTML = ''; layoutKey = ''; } else { q.push(m); } pump(); };
 es.onerror = () => { $('#msg').textContent = 'Lost the game server. Is it still running?'; }; es.onopen = () => { $('#msg').textContent = ''; };
