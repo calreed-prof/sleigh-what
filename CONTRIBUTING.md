@@ -65,7 +65,7 @@ Tracks are in `TRACKS` in `engine.js`, one per race. Each has 30 spaces, and til
 
 1. Add it to `R` in `racers.js`, with its numbers in `P`. Build the card text from those numbers so they always match.
 2. Add its behavior to `engine.js`. If it gives the player a choice, add that to `options()`, `act()` and `bot()`.
-3. Draw it in `public/art.js` under the same key, in a 100 x 100 box with thick black outlines and a big expression.
+3. Draw it in `public/art.js` under the same key, in a 100 x 100 box with thick black outlines and a big expression. Use the shared colors, `eyes()`, mouths and other helpers at the top of that file so it matches the rest. The white sticker edge is added for you. Check that it's still clear at 48 pixels.
 4. Add a test to `test/rules.test.js`.
 5. Run `npm run balance`. The first three columns show points earned compared with the average racer for 5, 8 and 12 players. Aim for **0.5 to 1.6** in all three.
 
