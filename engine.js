@@ -4,8 +4,8 @@ const FIN = 30, RACES = 3;
 // ROLL rolls the die and moves you again, and SWAP trades places with a random racer. Each track's shape is drawn by the function of the same number in tv.html.
 const TRACKS = [
   { name: 'Candy Cane Lane', tiles: { 5: '+2', 9: 'TRIP', 13: '+2', 18: 'TRIP', 22: '+2', 26: 'TRIP' } },
-  { name: 'Rooftop Rumble', tiles: { 3: '+2', 4: 'STAR', 6: '-4', 8: 'ROLL', 10: 'STAR', 12: '+4', 14: 'TRIP', 15: 'SWAP', 17: '-4', 19: 'STAR', 21: '+2', 23: 'ROLL', 25: 'STAR', 26: '-4', 28: 'SWAP' } },
-  { name: 'Avalanche Alley', tiles: { 2: '+2', 4: '+4', 6: '-4', 8: 'STAR', 10: 'SWAP', 11: '-4', 13: 'ROLL', 14: 'TRIP', 16: '+4', 18: '-4', 20: 'STAR', 22: 'SWAP', 23: '+2', 24: '-4', 25: 'STAR', 27: '-4', 28: 'ROLL', 29: '-4' } },
+  { name: 'Rooftop Rumble', tiles: { 4: 'STAR', 6: '-4', 8: 'ROLL', 10: 'STAR', 12: '+4', 14: 'TRIP', 15: 'SWAP', 17: '-4', 19: 'STAR', 21: '+2', 26: '-4' } },
+  { name: 'Avalanche Alley', tiles: { 3: '+2', 6: '-4', 8: 'STAR', 10: 'SWAP', 13: 'ROLL', 16: '+4', 18: '-4', 19: 'TRIP', 22: 'SWAP', 25: 'STAR', 27: '-4', 29: '-4' } },
 ];
 // How long things stay on screen. Raise PACE for slower pop-ups, STEP_MS for slower pieces.
 const PACE = 1.6, STEP_MS = 240;

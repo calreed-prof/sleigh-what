@@ -168,6 +168,22 @@ test('Tangled Lights can hold a racer back from the finish, but not when landed 
 test('+ and - spots never send a racer in a circle', () => {
   for (const t of TRACKS) for (let p = 1; p < FIN; p++) { const seen = new Set(); let q = p; while (/^[+-]/.test(t.tiles[q] || '')) { assert.ok(!seen.has(q), `${t.name} ${p}`); seen.add(q); q += +t.tiles[q]; assert.ok(q > 0 && q < FIN); } }
 });
+test('+ and - spots only sometimes lead onto another special space, and never start a long chain', () => {
+  for (const t of TRACKS) {
+    const moves = Object.keys(t.tiles).filter(k => /^[+-]/.test(t.tiles[k])).map(Number), next = p => p + +t.tiles[p];
+    const chained = moves.filter(p => t.tiles[next(p)]);
+    assert.ok(chained.length <= moves.length / 4, `${t.name}: ${chained.length} of ${moves.length} lead onto another space`);
+    for (const p of chained) assert.ok(!/^[+-]/.test(t.tiles[next(p)]), `${t.name}: ${p} leads onto another + or -`);
+  }
+});
+test('no track traps the Yeti, Tangled Lights and Tiny Tim in an endless race', () => {
+  let seed = 1; const rng = () => (seed = seed * 48271 % 2147483647) / 2147483647; // the same dice every time
+  for (let i = 0; i < 900; i++) {
+    const g = race(['yeti', 'lights', 'tinytim', 'mariah', 'coal'], [0, 0, 0, 0, 0]); g.rng = rng; g.raceNo = 1 + i % 3;
+    let turns = 0; while (g.phase === 'race' && turns++ < 800) { const c = g.current().pid; assert.ok(g.act(c, ...bot(g, c))); }
+    assert.notEqual(g.phase, 'race', `${g.track.name} never ended`);
+  }
+});
 test('ROLL moves a racer again and SWAP trades places once', () => {
   let g = race(['santa', 'coal'], [1, 0]); g.raceNo = 2; roll(g, 3); g.relocate([[at(g, 0), 8]]); assert.equal(at(g, 0).pos, 11);
   g = race(['santa', 'coal'], [1, 20]); g.raceNo = 2; g.relocate([[at(g, 0), 15]]);
