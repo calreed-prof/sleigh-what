@@ -21,7 +21,8 @@ async function phone(s, name, errors) {
         const m = JSON.parse(line.slice(6)); if (m.type !== 'state') continue;
         if (m.phase === 'final') return m;
         const step = m.phase + m.raceNo;
-        if (m.phase === 'pick' && done !== step) { done = step; send('pick', { key: pick(m.hand).key }); }
+        if (m.phase === 'draft' && m.draft.current === m.me) send('draft', { key: pick(m.draft.pool.filter(c => !c.owner)).key });
+        if (m.phase === 'pick' && !m.picked && done !== step) { done = step; send('pick', { key: pick(m.hand).key }); }
         if (m.phase === 'reveal' && done !== step) { done = step; send('predict', { target: pick(m.lineup.filter(l => l.pid !== m.me)).pid }); }
         if (m.phase === 'results' && m.isVip && done !== step) { done = step; send('advance'); }
         if (m.options.length) { const o = pick(m.options); send('act', { id: o.id, target: o.targets && pick(o.targets) }); }
@@ -29,10 +30,11 @@ async function phone(s, name, errors) {
     }
   })();
 }
-for (const [n, port] of [[2, 3951], [12, 3952]]) test(`${n} phones play a full game`, { timeout: 60000 }, async () => {
+for (const [n, port, mode] of [[2, 3951, 'random'], [12, 3952, 'random'], [5, 3954, 'draft'], [12, 3955, 'draft']]) test(`${n} phones play a full ${mode} game`, { timeout: 60000 }, async () => {
   const s = await start(port), errors = [];
   try {
     const games = []; for (let i = 0; i < n; i++) games.push(phone(s, 'Player ' + i, errors).then(g => g));
+    assert.equal((await s.post('mode', { tv: true, mode })).error, null);
     await new Promise(r => setTimeout(r, 400)); assert.equal((await s.post('advance', { tv: true })).error, null);
     const end = await Promise.all(games); assert.equal(end[0].phase, 'final'); assert.deepEqual(errors, []);
   } finally { s.p.kill(); }

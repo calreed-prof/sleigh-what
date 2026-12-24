@@ -2,7 +2,7 @@
 const http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
 const { spawn } = require('child_process');
 const { Game, FIN, RACES, TILES } = require('./engine'); const { R } = require('./racers'); const qr = require('./qr');
-const PORT = +process.env.PORT || 3000, SPEED = +process.env.SPEED || 1, TURN_MS = (+process.env.TURN_SECONDS || 15) * 1000;
+const PORT = +process.env.PORT || 3000, SPEED = +process.env.SPEED || 1, TURN_MS = (+process.env.TURN_SECONDS || 15) * 1000, DRAFT_MS = (+process.env.DRAFT_SECONDS || 30) * 1000;
 
 function lanIP() {
   if (process.env.HOST_IP) return process.env.HOST_IP;
@@ -29,9 +29,13 @@ function raceView() {
   return { order: g.order, current: game.phase === 'race' ? g.order[g.idx] : null, places: g.places, pay: g.pay,
     racers: Object.values(g.racers).map(r => ({ pid: r.pid, card: r.card, key: r.key, pos: r.pos, skip: r.skip, finished: r.finished, info: card(r.key) })) };
 }
+function draftView() {
+  if (game.phase !== 'draft') return null; const d = game.draft;
+  return { current: game.drafter(), next: d.order.slice(d.at, d.at + 9), round: Math.floor(d.at / d.n) + 1, rounds: d.rounds, pool: Object.keys(R).map(k => ({ ...card(k), owner: game.owner(k) })) };
+}
 const ready = () => game.phase === 'pick' ? Object.keys(game.picks) : game.phase === 'reveal' ? Object.keys(game.predictions) : [];
 function common() {
-  return { phase: game.phase, raceNo: game.raceNo, races: RACES, paused, ready: ready(), players: game.players.map(p => ({ id: p.id, name: p.name, color: p.color, score: p.score, online: online(p.id) })), race: raceView(), results: game.results, vip: vip() };
+  return { phase: game.phase, raceNo: game.raceNo, races: RACES, paused, mode: game.mode, teamSize: game.teamSize(), draft: draftView(), ready: ready(), players: game.players.map(p => ({ id: p.id, name: p.name, color: p.color, score: p.score, online: online(p.id) })), race: raceView(), results: game.results, vip: vip() };
 }
 function tvState() {
   const url = `http://${lanIP()}:${PORT}`;
@@ -41,7 +45,7 @@ function tvState() {
 function phoneState(id) {
   const p = game.player(id); if (!p) return { type: 'gone' };
   const busy = Date.now() < busyUntil;
-  return { type: 'state', ...common(), me: id, busy, isVip: vip() === id, hand: game.phase === 'pick' ? (game.hands[id] || []).map(card) : [], picked: game.picks[id] || null,
+  return { type: 'state', ...common(), me: id, busy, isVip: vip() === id, team: p.team.map(k => ({ ...card(k), raced: p.raced.includes(k) })), hand: game.phase === 'pick' ? (game.hands[id] || []).map(card) : [], picked: game.picks[id] || null,
     prediction: game.predictions[id] || null, lineup: ['reveal', 'race'].includes(game.phase) ? Object.entries(game.picks).filter(([i]) => game.player(i)).map(([pid, k]) => ({ pid, ...card(k) })) : [],
     options: busy || paused ? [] : game.options(id), rolled: game.race?.step === 'rolled' ? game.race.pending : null };
 }
@@ -64,24 +68,27 @@ function sync() {
 function settled() { busyUntil = 0; armTurn(); pushPhones(); }
 function armTurn() {
   clearTimeout(turnTimer); deadline = 0;
-  if (game.phase !== 'race' || paused) return;
-  const cur = game.current(); if (!cur) return;
-  const ms = longGone(cur.pid) ? Math.min(3000, TURN_MS) : TURN_MS;
+  if (paused) return;
+  const who = game.phase === 'draft' ? game.drafter() : game.phase === 'race' ? game.current()?.pid : null; if (!who) return;
+  const full = game.phase === 'draft' ? DRAFT_MS : TURN_MS, ms = longGone(who) ? Math.min(3000, full) : full;
   deadline = Date.now() + ms;
   for (const t of tvs) write(t, { type: 'timer', ms });
   turnTimer = setTimeout(autoTurn, ms);
 }
 function autoTurn() {
-  const cur = game.current(); if (!cur || paused) return;
+  if (paused) return;
+  if (game.phase === 'draft') { game.autoDraft(); return sync(); }
+  const cur = game.current(); if (!cur) return;
   const step = game.race.step, o = game.options(cur.pid);
   if (step === 'favorite') { const t = o[0].targets; game.act(cur.pid, 'favorite', t[Math.floor(Math.random() * t.length)]); }
   else game.act(cur.pid, step === 'rolled' ? 'keep' : 'roll');
   sync();
 }
 // Moves the game along: used by the TV buttons and the first player's phone.
-function advance() {
+function advance(fromTV) {
   if (Date.now() < busyUntil) return 'Wait for the TV to catch up.';
-  if (game.phase === 'lobby') { if (game.players.length < 2) return 'You need at least 2 players.'; game.deal(); }
+  if (game.phase === 'lobby') { if (game.players.length < 2) return 'You need at least 2 players.'; game.begin(); }
+  else if (game.phase === 'draft') { if (!fromTV) return 'Let them choose!'; game.autoDraft(); }
   else if (game.phase === 'pick') game.reveal();
   else if (game.phase === 'reveal') { sent = 0; game.startRace(); }
   else if (game.phase === 'results') game.deal();
@@ -104,6 +111,7 @@ const api = {
     const token = crypto.randomUUID(), id = crypto.randomBytes(4).toString('hex'), err = game.addPlayer(id, name); if (err) return { error: err };
     secrets.set(token, id); sync2(); return { ok: true, token };
   },
+  draft(b, id) { if (paused) return { error: 'The game is paused.' }; if (!game.draftPick(id, String(b.key))) return { error: game.drafter() === id ? 'That racer is taken.' : "It's not your pick yet." }; sync(); return { ok: true }; },
   pick(b, id) { if (!game.pick(id, b.key)) return { error: 'Too late!' }; sync2(); checkReady(); return { ok: true }; },
   predict(b, id) { if (!game.predict(id, b.target)) return { error: "You can't pick that racer." }; sync2(); checkReady(); return { ok: true }; },
   act(b, id) { if (paused || Date.now() < busyUntil) return { error: 'Hang on a second!' }; if (!game.act(id, b.id, b.target)) return { error: "It's not time for that." }; sync(); return { ok: true }; },
@@ -111,9 +119,10 @@ const api = {
 // Refresh screens without touching the turn clock.
 function sync2() { if (Date.now() < busyUntil) return; for (const t of tvs) write(t, tvState()); pushPhones(); }
 const host = {
-  advance: () => advance(),
+  advance: b => advance(!!b.tv),
+  mode: b => { if (game.phase !== 'lobby') return 'Change this before the game starts.'; if (!['random', 'draft'].includes(b.mode)) return 'Pick random or draft.'; game.mode = b.mode; sync2(); return null; },
   pause: () => { paused = !paused; if (!busyUntil) armTurn(); for (const t of tvs) write(t, { type: 'paused', paused }); if (!busyUntil) pushPhones(); return null; },
-  kick: b => { if (game.phase === 'race' || game.phase === 'reveal' || game.phase === 'pick') return 'Remove players between races.'; game.removePlayer(b.target); for (const r of phones.get(b.target) || []) write(r, { type: 'gone' }); sync2(); return null; },
+  kick: b => { if (game.phase === 'race' || game.phase === 'reveal' || game.phase === 'pick' || game.phase === 'draft') return 'Remove players between races.'; game.removePlayer(b.target); for (const r of phones.get(b.target) || []) write(r, { type: 'gone' }); sync2(); return null; },
   newgame: () => { clearTimeout(turnTimer); clearTimeout(busyTimer); busyUntil = 0; sent = 0; paused = false; game.resetForNewGame(); for (const t of tvs) write(t, { type: 'reset' }); sync(); return null; },
 };
 const FILES = { '/tv': 'tv.html', '/art.js': 'art.js', '/LilitaOne.woff2': 'LilitaOne.woff2', '/Chango.woff2': 'Chango.woff2', '/Fredoka.woff2': 'Fredoka.woff2', '/style.css': 'style.css' };
@@ -138,7 +147,7 @@ const server = http.createServer((req, res) => {
       if (!b || typeof b !== 'object') b = {};
       const name = u.pathname.slice(5), id = secrets.get(b.token);
       try {
-        if (Object.hasOwn(host, name)) out = isLocal(req) && b.tv || (id && id === vip() && name === 'advance') ? { error: host[name](b) } : { error: 'Only the host can do that.' };
+        if (Object.hasOwn(host, name)) out = isLocal(req) && b.tv || (id && id === vip() && (name === 'advance' || name === 'mode')) ? { error: host[name](b) } : { error: 'Only the host can do that.' };
         else if (name === 'join') out = api.join(b);
         else if (Object.hasOwn(api, name) && id && game.player(id)) out = api[name](b, id);
         else out = { error: 'Please rejoin the game.' };

@@ -10,10 +10,12 @@ input { width: 100%; font: 600 28px Fredoka; padding: 14px 18px; border: 5px sol
 .btn { width: 100%; font-size: 32px; min-height: 68px; } .btn.main { background: var(--red); color: #fff; font-size: 66px; min-height: 170px; } .btn.main.mid { font-size: 38px; min-height: 92px; } .btn.alt { background: var(--gold); font-size: 25px; } .btn.sm { font-size: 22px; background: var(--cream); min-height: 56px; }
 .rc { display: flex; align-items: center; gap: 16px; padding: 14px 16px; text-align: left; width: 100%; box-shadow: 6px 6px 0 var(--ink); } .rc .art { width: 92px; height: 92px; flex: none; } .rc h2 { font-size: 25px; margin-bottom: 5px; } .rc p { font-size: 18px; line-height: 1.2; font-weight: 500; } .rc.on { outline: 6px solid #fff; outline-offset: 2px; } .rc.off { opacity: .5; }
 .tg { display: flex; align-items: center; gap: 12px; border: 4px solid var(--ink); border-radius: 14px; padding: 7px 14px; color: var(--ink); font-size: 21px; font-weight: 700; width: 100%; text-align: left; } .tg .art { width: 48px; height: 48px; flex: none; } .tg small { display: block; font-size: 15px; font-weight: 500; } .tg em { margin-left: auto; font: 18px Lilita; } .tg.on { outline: 5px solid #fff; }
+.tm { display: flex; gap: 10px; flex-wrap: wrap; } .tm div { width: 92px; text-align: center; font-size: 14px; line-height: 1.1; font-weight: 600; } .tm .art { width: 58px; margin: 0 auto 4px; } .tm .used { opacity: .4; }
+.lock { position: sticky; bottom: 14px; z-index: 5; } .modes { display: flex; gap: 12px; } .modes button { flex: 1; border: 4px solid var(--ink); border-radius: 14px; background: var(--pine2); color: #fff; padding: 12px 6px; font: 20px Lilita; } .modes .on { background: var(--cream); color: var(--ink); }
 .list { display: grid; gap: 10px; } #err { position: fixed; left: 18px; right: 18px; bottom: 24px; background: var(--ink); padding: 14px; border-radius: 14px; text-align: center; font-size: 19px; } #err:empty { display: none; } .die { width: 90px; } .row { display: flex; align-items: center; gap: 16px; }
 </style></head><body><div id="app"></div><div id="err" role="alert"></div>
 <script>
-const app = document.querySelector('#app'), err = document.querySelector('#err'); let S = null, es, open = null, last = '', wasMine = false, sending = false;
+const app = document.querySelector('#app'), err = document.querySelector('#err'); let S = null, es, open = null, sel = null, phase = '', last = '', wasMine = false, sending = false;
 let store = {}; try { store = localStorage; } catch { /* private mode */ }
 let token = store.sleigh || '';
 const P = id => S.players.find(p => p.id === id) || { name: '?', color: '#fff', score: 0 };
@@ -31,8 +33,13 @@ const targetBtn = (id, attr, on, right = '') => { const l = S.lineup.find(x => x
 function draw() {
   const s = S, me = P(s.me), r = racer(s.me); let h = `<div class="bar"><i style="background:${me.color}"></i>${esc(me.name)}<span>${me.score} point${me.score === 1 ? '' : 's'}</span></div>`;
   const go = (t, small) => s.isVip ? `<button class="btn ${small ? 'sm' : ''}" data-adv>${t}</button>` : '';
-  if (s.phase === 'lobby') h += `<h1 class="big">You're in!</h1><p>${s.players.length} racer${s.players.length > 1 ? 's' : ''} so far. ${s.isVip ? "Start when everyone's joined." : `${esc(P(s.vip).name)} starts the game.`}</p>${s.players.length > 1 ? go("Everyone's in!") : ''}`;
-  else if (s.phase === 'pick') h += s.hand.length ? `<h1 class="big">Pick your racer</h1>${s.hand.map(c => rcard(c, 'button', `data-pick="${c.key}"`, s.picked ? (s.picked === c.key ? 'on' : 'off') : '')).join('')}<p>${s.picked ? 'Locked in. You can still switch until everyone has picked.' : 'Keep it secret!'}</p>` : `<h1 class="big">You're in the next race</h1>`;
+  const team = s.team.length ? `<p><b>Your team</b></p><div class="tm">${s.team.map(c => `<div class="${c.raced ? 'used' : ''}">${art(c.key)}${esc(c.name)}</div>`).join('')}</div>` : '';
+  if (s.phase === 'draft') {
+    const d = s.draft, mine = d.current === s.me, avail = d.pool.filter(c => !c.owner), wait = d.next.indexOf(s.me); if (sel && !avail.some(c => c.key === sel)) sel = null;
+    h += `<h1 class="big">${s.paused ? 'Paused' : mine ? 'Your pick!' : `${esc(P(d.current).name)} is picking`}</h1><p>${mine ? 'Tap a racer, then lock it in.' : wait > 0 ? `You pick in ${wait} turn${wait > 1 ? 's' : ''}. Tap a racer to line it up.` : s.team.length ? 'Here are the racers still available.' : 'Racers still available:'}</p>${team}${avail.map(c => rcard(c, 'button', `data-sel="${c.key}"`, sel === c.key ? 'on' : '')).join('')}${mine && sel ? `<div class="lock"><button class="btn" data-draft="${sel}">Draft ${esc(avail.find(c => c.key === sel).name)}</button></div>` : ''}`;
+    if (mine && !wasMine) navigator.vibrate?.([90, 60, 90]); wasMine = mine;
+  } else if (s.phase === 'lobby') h += `<h1 class="big">You're in!</h1><p>${s.players.length} racer${s.players.length > 1 ? 's' : ''} so far. ${s.isVip ? "Start when everyone's joined." : `${esc(P(s.vip).name)} starts the game.`}</p>${s.isVip ? `<p><b>How do we get racers?</b></p><div class="modes">${[['random', `${s.teamSize} random`], ['draft', 'Snake draft']].map(([m, t]) => `<button data-mode="${m}" class="${s.mode === m ? 'on' : ''}" aria-pressed="${s.mode === m}">${t}</button>`).join('')}</div>` : `<p>Racers: <b>${s.mode === 'draft' ? 'snake draft' : `${s.teamSize} random each`}</b></p>`}${s.players.length > 1 ? go("Everyone's in!") : ''}`;
+  else if (s.phase === 'pick') h += s.hand.length ? `<h1 class="big">Pick your racer</h1><p>${s.races - s.raceNo > 0 && s.hand.length > 1 && s.team.length >= s.races ? 'You race each of these once.' : ''}</p>${s.hand.map(c => rcard(c, 'button', `data-pick="${c.key}"`, s.picked ? (s.picked === c.key ? 'on' : 'off') : '')).join('')}<p>${s.picked ? 'Locked in. You can still switch until everyone has picked.' : 'Keep it secret!'}</p>` : `<h1 class="big">You're in the next race</h1>`;
   else if (s.phase === 'reveal') h += s.lineup.some(l => l.pid === s.me) ? `<h1 class="big">Who will win?</h1><p>2 points if you're right. You can't pick yourself.</p><div class="list">${s.lineup.filter(l => l.pid !== s.me).map(l => targetBtn(l.pid, `data-pred="${l.pid}"`, s.prediction === l.pid)).join('')}</div>${go('Start the race now', 1)}` : `<h1 class="big">You're in the next race</h1>`;
   else if (s.phase === 'race' && r) {
     const mine = s.options.length && !s.busy;
@@ -46,10 +53,11 @@ function draw() {
     if (mine && !wasMine) navigator.vibrate?.([90, 60, 90]); wasMine = !!mine;
   } else if (s.phase === 'race') h += `<h1 class="big">You're in the next race</h1><p>Watch the TV for now.</p>`;
   else { const g = s.results?.find(x => x.pid === s.me)?.gained || [], rank = 1 + s.players.filter(p => p.score > me.score).length, won = s.phase === 'final' && rank === 1; h += `<h1 class="big">${won ? 'You won!' : s.phase === 'final' ? `You placed #${rank}` : g.length ? `+${g.reduce((a, x) => a + x.pts, 0)} points!` : 'No points this time'}</h1>${g.map(x => `<p>+${x.pts} ${esc(x.why)}</p>`).join('')}${go(s.phase === 'final' ? 'Play again' : 'Next race')}`; }
-  if (h !== last) { app.innerHTML = h; last = h; }
+  if (h !== last) { const y = scrollY; app.innerHTML = h; last = h; scrollTo(0, phase === s.phase ? y : 0); phase = s.phase; }
 }
 app.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !S) return; const d = b.dataset;
-  if (d.pick) post('pick', { key: d.pick }); else if (d.pred) post('predict', { target: d.pred }); else if ('adv' in d) post('advance');
+  if (d.sel) { sel = sel === d.sel ? null : d.sel; draw(); } else if (d.draft) { sel = null; post('draft', { key: d.draft }); } else if (d.mode) post('mode', { mode: d.mode });
+  else if (d.pick) post('pick', { key: d.pick }); else if (d.pred) post('predict', { target: d.pred }); else if ('adv' in d) post('advance');
   else if (d.open) { open = d.open; draw(); } else if ('back' in d) { open = null; draw(); } else if (d.act) { open = null; post('act', { id: d.act, target: d.t }); } });
 connect();
 </script></body></html>
