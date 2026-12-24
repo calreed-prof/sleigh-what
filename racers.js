@@ -5,7 +5,7 @@ const P = {
   sleigh: [0, -1, 1, 3, 5, 7, 8], grinchMax: 2, nutMin: 5, nutRange: 3, nutBack: 2,
   krampusUses: 2, krampusBack: 3, duelRange: 2, duelMove: 2, ginger: 2, plumMax: 2, stackFall: 1, yetiStep: 1, trainPer: 2, pullAhead: 2, nutMarch: 2, krampusSelf: 3, cakeSlide: 1, caroler: 2,
   mistletoe: 1, timLast: 2, timSelf: 1, trainMax: 6, trainBase: 1, clausBonus: 1, scrooge: { 2: 1, 4: 3, 6: 5 },
-  gold: 3, swapRange: 6, elf: 6, grandmaBonus: 1, grandmaPts: 3, coalMax: 3,
+  gold: 3, swapRange: 6, elf: 4, grandmaBonus: 1, grandmaPts: 3, coalMax: 3,
 };
 const rudolphPer = n => (n >= 9 ? 3 : n >= 6 ? 2 : 1);
 const grandmaPts = n => (n >= 9 ? P.grandmaPts : 2);
@@ -40,5 +40,8 @@ const R = {
   mystery:   { name: 'Mystery Present', bg: 'gold', text: () => `Start with a random power. Once per race, shake me for a new one.` },
   grandma:   { name: 'Grandma', bg: 'white',       text: n => `Pick a favorite: they get +${P.grandmaBonus} to every roll. If they win, I get ${grandmaPts(n)} points.` },
   coal:      { name: 'Lump of Coal', bg: 'white',  text: n => `Start a turn alone in last? Get 1 point. Up to ${coalMax(n)} per race.` },
+  kevin:     { name: 'Kevin McCallister', bg: 'red', text: () => `I set booby traps! Anyone who passes me trips and skips a turn.` },
+  bandits:   { name: 'Wet Bandits', bg: 'green',   text: () => `We steal the power of whoever's in first. If that's us, there's nobody to rob!` },
+  luther:    { name: 'Luther Krank', bg: 'gold',   text: () => `When someone else wins, I roll. On a 6, I skip straight to 2nd place!` },
 };
 module.exports = { P, R, rudolphPer, rudolphMax, grandmaPts, coalMax };

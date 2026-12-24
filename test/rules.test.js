@@ -62,7 +62,7 @@ test('teams are unique and the right size in both modes', () => {
   for (const mode of ['random', 'draft']) for (let n = 2; n <= 12; n++) {
     const g = lobby(n, mode); g.begin(); while (g.phase === 'draft') g.autoDraft();
     const all = g.players.flatMap(p => p.team);
-    assert.equal(new Set(all).size, all.length); assert.ok(g.players.every(p => p.team.length === (n <= 9 ? 3 : 2)), `${mode} ${n}`);
+    assert.equal(new Set(all).size, all.length); assert.ok(g.players.every(p => p.team.length === (n <= 10 ? 3 : 2)), `${mode} ${n}`);
   }
 });
 test('the draft order snakes', () => {
@@ -88,4 +88,40 @@ test('someone joining mid-draft never takes racers the draft needs', () => {
     assert.ok(g.players.filter(p => p.id !== 'late').every(p => p.team.length === g.draft.size));
     if (!err) { assert.ok(g.player('late').team.length > 0); assert.ok(g.hands.late.length > 0); }
   }
+});
+const roll = (g, ...faces) => { g.d6 = () => faces.shift() ?? 3; };
+
+test('tiles count however a racer lands on them', () => {
+  let g = race(['krampus', 'santa'], [2, 8]); g.act('p0', 'push', 'p1'); // back 3 onto the +2 at 5; Krampus also reaches 5
+  assert.equal(at(g, 1).pos, 7); assert.equal(at(g, 0).pos, 7);
+  g = race(['krampus', 'santa'], [2, 12]); g.act('p0', 'push', 'p1'); assert.equal(at(g, 1).skip, true); // back 3 onto TRIP at 9
+  g = race(['regifter', 'santa'], [7, 9]); g.act('p0', 'swap', 'p1'); assert.equal(at(g, 0).skip, true);
+  g = race(['santa', 'yeti'], [1, 10]); g.mainMove(at(g, 0), 9); g.settleYeti(); assert.equal(at(g, 0).skip, true); // bumped back onto TRIP
+});
+test('a TRIP tile works even right after skipping a turn', () => {
+  const g = race(['santa', 'coal'], [6, 1]); at(g, 0).grace = true; g.mainMove(at(g, 0), 3); assert.equal(at(g, 0).skip, true);
+});
+test('a tile fires once per racer per action, so it cannot loop', () => {
+  const g = race(['santa', 'coal'], [4, 1]); let n = 0; const old = g.landOnTiles;
+  g.landOnTiles = function (l) { assert.ok(++n < 50); old.call(this, l); if (at(this, 0).pos === 7) this.relocate([[at(this, 0), 5]]); };
+  g.relocate([[at(g, 0), 5]]); assert.equal(at(g, 0).pos, 5);
+});
+test('Kevin trips everyone who passes him, every time', () => {
+  const g = race(['santa', 'kevin', 'coal'], [1, 3, 2]); g.mainMove(at(g, 0), 5); g.mainMove(at(g, 2), 6);
+  assert.equal(at(g, 0).skip, true); assert.equal(at(g, 2).skip, true); assert.equal(at(g, 1).skip, false);
+});
+test('the Wet Bandits hold the power of the leader', () => {
+  const g = race(['bandits', 'reindeer', 'yeti'], [1, 8, 3]); g.stealPower(); assert.equal(at(g, 0).key, 'reindeer');
+  assert.ok(g.options('p0').some(o => o.id === 'steady'));
+  at(g, 2).pos = 12; g.stealPower(); assert.equal(at(g, 0).key, 'yeti');
+  at(g, 0).pos = 20; g.stealPower(); assert.equal(at(g, 0).key, 'bandits');
+});
+test('Luther takes 2nd on a 6, and only on a 6', () => {
+  for (const f of [6, 5]) {
+    const g = race(['santa', 'luther', 'coal', 'yeti'], [28, 4, 10, 12]); roll(g, f); g.mainMove(at(g, 0), 4);
+    assert.deepEqual(g.race.places, f === 6 ? ['p0', 'p1'] : ['p0']); assert.equal(at(g, 1).finished, f === 6);
+  }
+});
+test('Luther gets no roll when he wins himself', () => {
+  const g = race(['luther', 'santa', 'coal'], [28, 4, 10]); g.mainMove(at(g, 0), 4); assert.ok(!g.race.events.some(e => e.t === 'luther'));
 });
