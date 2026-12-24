@@ -53,7 +53,24 @@
     bandits: () => D('M8 96Q10 76 32 76Q50 76 50 96ZM50 96Q50 80 70 80Q92 80 94 96Z', '#444') + C(31, 52, 23, SKIN) + D('M9 46Q8 16 31 16Q54 16 53 46Z', K) + B(6, 40, 50, 9, '#555', 4) + eyes(31, 55, 8, 6.5, 2, 0) + D('M20 68q11 -9 22 0', 'none', 4) + D('M22 69l2 5M31 66v6M40 69l-2 5', 'none', 2) + C(71, 60, 21, SKIN) + D('M50 53Q46 24 56 34Q58 22 68 32Q74 20 80 33Q92 24 92 53Q82 44 71 45Q60 44 50 53Z', '#6b3f22') + eyes(71, 58, 8, 7.5, -2, 1) + grin(71, 69, 9, 7) + D('M71 69v6', 'none', 2) + D('M88 6q9 12 0 16q-9 -4 0 -16Z', '#4aa8ff', 3),
     luther: () => D('M14 97Q16 78 50 78Q84 78 86 97Z', '#35b6d0') + C(30, 90, 4, GOLD, 2) + C(70, 90, 4, RED, 2) + D('M40 79L50 92L60 79', '#fff', 3) + E(50, 53, 28, 31, '#e8935a') + D('M22 50Q18 20 50 18Q82 20 78 50Q74 34 62 32Q50 36 38 32Q26 34 22 50Z', '#8a8a8a') + D('M24 47H76', 'none', 5) + D('M27 47H47Q47 61 37 61Q27 61 27 47ZM53 47H73Q73 61 63 61Q53 61 53 47Z', K, 3) + D('M31 51l6 0M57 51l6 0', 'none', 2.5, '#fff') + D('M50 58q6 7 -1 8', 'none', 3.5) + frown(50, 72, 10, 4) + D('M30 40l12 3M70 40l-12 3'),
   };
-  window.art = (key, cls = '') => `<svg class="art ${cls}" viewBox="-4 -4 108 108" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(A[key] || A.mystery)()}</svg>`;
+  // An unknown racer shows a question mark, never another racer's face.
+  const draw = key => A[key] ? A[key]() : C(50, 50, 40, CREAM) + `<text x="50" y="69" text-anchor="middle" font-size="56" font-family="Lilita" fill="${K}">?</text>`;
+  // Pass power when a racer is using someone else's power, to add that racer as a badge in the corner.
+  window.art = (key, power = key) => `<svg class="art" viewBox="-4 -4 108 108" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${draw(key)}${power === key ? '' : `<g transform="translate(56 56) scale(.46)">${C(50, 50, 58, CREAM, 8)}${draw(power)}</g>`}</svg>`;
+  window.star = () => `<svg class="starspot" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6L62 37L95 39L69 60L78 93L50 74L22 93L31 60L5 39L38 37Z" fill="${GOLD}" stroke="${K}" stroke-width="7" stroke-linejoin="round"/></svg>`;
+  // Redraws a screen by changing only what differs, so nothing already showing pops in again.
+  const patch = (a, b) => {
+    if (a.nodeType !== 1) { if (a.data !== b.data) a.data = b.data; return; }
+    for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);
+    for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+    patchChildren(a, b);
+  };
+  const patchChildren = (a, b) => {
+    const old = [...a.childNodes], now = [...b.childNodes];
+    now.forEach((n, i) => { const o = old[i]; if (!o) a.append(n); else if (o.nodeName !== n.nodeName) o.replaceWith(n); else patch(o, n); });
+    old.slice(now.length).forEach(o => o.remove());
+  };
+  window.redraw = (el, html) => { const t = document.createElement('template'); t.innerHTML = html; patchChildren(el, t.content); };
   // Title: every letter bounces, and the S wears a Santa hat.
   window.logo = () => {
     const word = (w, o) => `<span>${[...w].map((c, i) => `<b class="${'?!'.includes(c) ? 'pop' : ''}" style="--y:${[0, -.07, .05, -.04, .06, -.03][(i + o) % 6]}em;--r:${[-7, 5, -4, 7, -6, 4][(i + o) % 6]}deg;--d:${(i + o) * .12}s">${c}${o + i === 0 ? `<svg viewBox="0 0 100 70" class="hat" stroke-linejoin="round">${hat(42, 60, 34)}</svg>` : ''}</b>`).join('')}</span>`;

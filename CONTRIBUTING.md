@@ -40,15 +40,20 @@ These rules apply to everyone, people and AI agents alike.
 
 ## Game rules to preserve
 
-- Tiles always count. Any landing on **+2** or **TRIP!** takes effect, whether the racer rolled, was pushed, swapped or used a power. `relocate()` handles this.
+- Tiles always count. Any landing on **+2**, **TRIP!** or a **star** takes effect, whether the racer rolled, was pushed, swapped or used a power. `relocate()` handles this.
 - Nothing can loop. Each racer can set off each tile once per action (`race.tiles`). Keep that guard.
 - Powers don't set off other powers. Only a racer's main move triggers passing and landing effects.
 - The Wet Bandits copy the leader at the start of every turn, so two racers can hold the same power. Use `holders(key)`, which returns a list, and never assume there's only one.
 - Reactions (`reacted`) work once per round.
 - A racer who has just skipped a turn can't be tripped by another racer until they finish their next one (`grace`). TRIP! tiles ignore this.
 - Use `trip()` and `relocate()` instead of setting `skip` or `pos` directly. Check `blocked()` before attacking someone, so myrrh works.
-- Everyone on a team races once before anyone on it races again (`raced`).
+- In random mode, everyone gets new racers every race and never the same one twice in a game (`seen`).
+- In draft mode, everyone on a team races once before anyone on it races again (`raced`).
 - After moving someone, check whether they finished or the race ended (`race.over`) before doing more.
+
+## Add or change a track
+
+Tracks are in `TRACKS` in `engine.js`, one per race. Each has 30 spaces, and tiles are `'+2'`, `'TRIP'` or `'STAR'`. The matching shape is in `SHAPES` in `public/tv.html`, in the same order, with 31 spots. Run `npm run balance` afterward. It plays all the tracks.
 
 ## Add or change a racer
 
@@ -63,6 +68,8 @@ Racers are never shared, so the number of racers sets the team size (`teamSize()
 ## Look and feel
 
 Sticker style: pine green background, holly red, gold and cream, thick black outlines, hard shadows and slight tilts. Chango is only for the title, Lilita One is for headings and buttons, and Fredoka is for everything else.
+
+TV and phone screens are updated with `redraw()`, which changes only what's different, so names and cards don't pop in again. When a racer is using someone else's power, always show their own name and drawing, with the power as a badge: `art(card, power)`.
 
 If you change a screen, look at it in a browser with 2 players and with 12. Check the TV at 1600 x 900 and the phone at 375 pixels wide. You can open `http://localhost:3000/play` to see the phone screen on the computer running the game.
 

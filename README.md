@@ -2,14 +2,16 @@
 
 A Christmas party racing game for 2-12 people. One computer runs the game and shows the race on the TV. Everyone else plays from their phone's browser, with nothing to install.
 
-Each game is three races. You get a team of racers, each with a rule-bending power. Before each race you secretly choose which one to send, then predict who will win.
+Each game is three races. Before each race you secretly choose a racer with a rule-bending power, then predict who will win.
 
-The host chooses how teams are made, on the TV or on the first player's phone:
+Every race has its own track: Candy Cane Lane, then Starry Rooftops, then Blizzard Pass. The last two have star spots. Land on one and you score 1 point.
 
-- **Random racers:** everyone is dealt a team.
-- **Snake draft:** players take turns choosing. The order reverses each round, so whoever picks last in one round picks first in the next.
+The host chooses how you get racers, on the TV or on the first player's phone:
 
-With 2-10 players, everyone gets three racers and races each one once. With 11 or 12 players there are only enough for two each, so you race both, then choose either one again for the last race.
+- **Random racers:** everyone is dealt three new racers for every race, and never sees the same one twice in a game. With 11 or 12 players it's two each.
+- **Snake draft:** players take turns choosing a team for the whole game. The order reverses each round, so whoever picks last in one round picks first in the next.
+
+In a draft with 2-10 players, everyone gets three racers and races each one once. With 11 or 12 players there are only enough for two each, so you race both, then choose either one again for the last race.
 
 ## Play
 
