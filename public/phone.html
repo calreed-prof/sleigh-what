@@ -28,6 +28,7 @@ function joinScreen() {
 function connect() { es?.close(); if (!token) return joinScreen(); es = new EventSource('/events?v=%V%&token=' + encodeURIComponent(token)); es.onmessage = e => { const m = JSON.parse(e.data); if (m.v && m.v !== '%V%') return location.reload(); if (m.type === 'gone') { es.close(); token = ''; try { delete store.sleigh; } catch { /* fine */ } return joinScreen(); } if (m.type === 'busy') { if (S) { S.busy = true; S.options = []; } } else S = m; if (S) draw(); }; }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && token) connect(); });
 const rcard = (c, tag = 'div', attr = '', cls = '') => `<${tag} class="rc card ${c.bg} ${cls}" ${attr}>${art(c.key, c.power)}<span><h2 class="big">${esc(c.name)}</h2><p>${esc(c.text)}</p></span></${tag}>`;
+const signed = n => (n < 0 ? '' : '+') + n;
 const racer = id => S.race?.racers.find(r => r.pid === id);
 const targetBtn = (id, attr, on, right = '') => { const l = S.lineup.find(x => x.pid === id); return `<button class="tg ${on ? 'on' : ''}" style="background:${P(id).color}" ${attr}>${art(l?.key)}<span>${esc(P(id).name)}<small>${esc(l?.name || '')}</small></span><em>${right}</em></button>`; };
 function draw() {
@@ -44,15 +45,15 @@ function draw() {
   else if (s.phase === 'race' && r) {
     const mine = s.options.length && !s.busy;
     if (mine) {
-      const t = open && s.options.find(o => o.id === open) || (s.options[0].id === 'favorite' ? s.options[0] : null);
-      if (t?.targets) h += `<h1 class="big">${esc(t.label)}</h1><div class="list">${t.targets.map(id => targetBtn(id, `data-act="${t.id}" data-t="${id}"`, false, racer(id).pos ? 'Space ' + racer(id).pos : 'Start')).join('')}</div>${t.id === 'favorite' ? '' : '<button class="btn sm" data-back>Back</button>'}`;
+      const t = open && s.options.find(o => o.id === open) || (s.options[0].must ? s.options[0] : null);
+      if (t?.targets) h += `<h1 class="big">${esc(t.label)}</h1><div class="list">${t.targets.map(id => targetBtn(id, `data-act="${t.id}" data-t="${id}"`, false, racer(id).pos ? 'Space ' + racer(id).pos : 'Start')).join('')}</div>${t.must ? '' : '<button class="btn sm" data-back>Back</button>'}`;
       else h += `<div class="row">${s.rolled ? die(s.rolled.face) : ''}<h1 class="big">${s.rolled ? 'Your call!' : 'Your turn!'}</h1></div>${s.options.map(o => `<button class="btn ${o.main ? 'main ' + (o.id === 'roll' ? '' : 'mid') : 'alt'}" ${o.targets ? `data-open="${o.id}"` : `data-act="${o.id}"`}>${esc(o.label)}</button>`).join('')}`;
     } else { const pl = s.race.places.indexOf(s.me); h += `<h1 class="big">${s.paused ? 'Paused' : r.finished ? `You finished ${['1st', '2nd', '3rd', '4th'][pl]}!` : s.busy ? 'Watch the TV!' : `${esc(P(s.race.current).name)}'s turn`}</h1>${s.busy ? '' : `<p>${r.finished ? 'Now cheer for your prediction.' : r.skip ? "You're skipping your next turn." : `You're on space ${r.pos} of 30.${r.stars ? ` Stars this race: ${r.stars}.` : ''}`}</p>`}`; }
     h += rcard({ ...r.info, key: r.card, power: r.key, name: r.card !== r.key ? `${r.cardName} as ${r.info.name}` : r.info.name });
     if (s.prediction) h += `<p>Your prediction: <b>${esc(P(s.prediction).name)}</b></p>`;
     if (mine && !wasMine) navigator.vibrate?.([90, 60, 90]); wasMine = !!mine;
   } else if (s.phase === 'race') h += `<h1 class="big">You're in the next race</h1><p>Watch the TV for now.</p>`;
-  else { const g = s.results?.find(x => x.pid === s.me)?.gained || [], rank = 1 + s.players.filter(p => p.score > me.score).length, won = s.phase === 'final' && rank === 1; h += `<h1 class="big">${won ? 'You won!' : s.phase === 'final' ? `You placed #${rank}` : g.length ? `+${g.reduce((a, x) => a + x.pts, 0)} points!` : 'No points this time'}</h1>${g.map(x => `<p>+${x.pts} ${esc(x.why)}</p>`).join('')}${go(s.phase === 'final' ? 'Play again' : 'Next race')}`; }
+  else { const g = s.results?.find(x => x.pid === s.me)?.gained || [], rank = 1 + s.players.filter(p => p.score > me.score).length, won = s.phase === 'final' && rank === 1; h += `<h1 class="big">${won ? 'You won!' : s.phase === 'final' ? `You placed #${rank}` : g.length ? `${signed(g.reduce((a, x) => a + x.pts, 0))} points!` : 'No points this time'}</h1>${g.map(x => `<p>${signed(x.pts)} ${esc(x.why)}</p>`).join('')}${go(s.phase === 'final' ? 'Play again' : 'Next race')}`; }
   if (h !== last) { const y = scrollY; phase === s.phase ? redraw(app, h) : app.innerHTML = h; last = h; scrollTo(0, phase === s.phase ? y : 0); phase = s.phase; }
 }
 app.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !S) return; const d = b.dataset;

@@ -89,7 +89,7 @@ function autoTurn() {
   if (game.phase === 'draft') { game.autoDraft(); return sync(); }
   const cur = game.current(); if (!cur) return;
   const step = game.race.step, o = game.options(cur.pid);
-  if (step === 'favorite') { const t = o[0].targets; game.act(cur.pid, 'favorite', t[Math.floor(Math.random() * t.length)]); }
+  if (step === 'favorite') { const t = o[0].targets; game.act(cur.pid, o[0].id, t[Math.floor(Math.random() * t.length)]); }
   else game.act(cur.pid, step === 'rolled' ? 'keep' : 'roll');
   sync();
 }
