@@ -19,7 +19,7 @@ These rules apply to everyone, people and AI agents alike.
 | File | What it does |
 |---|---|
 | `racers.js` | Racer names, card text, and every power's numbers (`P`) |
-| `engine.js` | Teams, the snake draft, turns, movement, powers, scoring, and the `bot` used for testing |
+| `engine.js` | Teams, the snake draft, the map vote, turns, movement, powers, scoring, and the `bot` used for testing |
 | `server.js` | Web server, joining, timers, and what each screen is sent |
 | `qr.js` | Makes the QR code |
 | `sim.js` | Simulates thousands of races to check balance |
@@ -59,7 +59,7 @@ People leave the TV and phone pages open between versions. An old page has old d
 
 ## Add or change a track
 
-Tracks are in `TRACKS` in `engine.js`, one per race. Each has 30 spaces, and tiles are `'+N'`, `'-N'`, `'TRIP'`, `'STAR'`, `'ROLL'` or `'SWAP'`. Moves of + and - must never lead back to where they started. At most a quarter of them on each track may lead onto another special space, and never onto another + or -. There are tests for both. The matching shape is in `SHAPES` in `public/tv.html`, in the same order, with 31 spots. Run `npm run balance` afterward. It plays all the tracks.
+Tracks are in `TRACKS` in `engine.js`. Players vote for one before each race, and a track can't come up twice in a game. Each has 30 spaces, a short `about` line for the vote, and tiles are `'+N'`, `'-N'`, `'TRIP'`, `'STAR'`, `'ROLL'` or `'SWAP'`. Moves of + and - must never lead back to where they started. At most a quarter of them on each track may lead onto another special space, and never onto another + or -. There are tests for both. The matching shape is in `SHAPES` in `public/tv.html`, in the same order, with 31 spots at least 100 apart. `along()` spreads them evenly along a line. Run `npm run balance` afterward. It plays all the tracks.
 
 ## Add or change a racer
 

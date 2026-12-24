@@ -2,9 +2,20 @@
 
 A Christmas party racing game for 2-12 people. One computer runs the game and shows the race on the TV. Everyone else plays from their phone's browser, with nothing to install.
 
-Each game is three races. Before each race you secretly choose a racer with a rule-bending power, then predict who will win.
+Each game is three races. Before each race everyone votes for a map. Then you secretly choose a racer with a rule-bending power, then predict who will win.
 
-Every race has its own track: Candy Cane Lane, then Rooftop Rumble, then Avalanche Alley. They get wilder as you go:
+There are six maps. The one with the most votes wins, ties are picked at random, and no map comes up twice in a game:
+
+| Map | What it's like |
+|---|---|
+| Candy Cane Lane | The calm one. A few zooms and trips. |
+| Rooftop Rumble | A bit of everything. |
+| Avalanche Alley | A wild ride, right up to the finish. |
+| Northern Lights | The most stars to collect. |
+| Toy Shop Shuffle | Bonus rolls and surprise swaps. |
+| Slippery Pond | Zoom ahead or slide back. No stars. |
+
+These are the special spots:
 
 | Spot | What happens |
 |---|---|

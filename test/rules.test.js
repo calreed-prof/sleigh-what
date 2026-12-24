@@ -29,7 +29,7 @@ test('random full games always finish with legal positions', () => {
     const n = 2 + (i % 11), g = new Game();
     for (let k = 0; k < n; k++) g.addPlayer('p' + k, 'P' + k);
     while (g.phase !== 'final') {
-      g.deal(); g.reveal(); g.startRace();
+      g.openVote(); g.closeVote(); g.reveal(); g.startRace();
       for (let a = 0; g.phase === 'race'; a++) {
         assert.ok(a < 3000, 'race never ends');
         const id = g.current().pid; assert.ok(g.act(id, ...bot(g, id)));
@@ -55,11 +55,12 @@ test('players can only act on their own turn', () => {
   const g = race(['santa', 'yeti']); assert.equal(g.act('p1', 'roll'), false);
 });
 const lobby = (n, mode) => { const g = new Game(); g.mode = mode; for (let k = 0; k < n; k++) g.addPlayer('p' + k, 'P' + k); return g; };
-const playRace = g => { if (g.phase === 'pick') g.reveal(); g.startRace(); while (g.phase === 'race') { const id = g.current().pid; g.act(id, ...bot(g, id)); } };
+const nextRace = g => { g.openVote(); g.closeVote(); };
+const playRace = g => { if (g.phase === 'vote') g.closeVote(); if (g.phase === 'pick') g.reveal(); g.startRace(); while (g.phase === 'race') { const id = g.current().pid; g.act(id, ...bot(g, id)); } };
 
 test('teams are unique and the right size in both modes', () => {
   for (const mode of ['random', 'draft']) for (let n = 2; n <= 12; n++) {
-    const g = lobby(n, mode); g.begin(); while (g.phase === 'draft') g.autoDraft();
+    const g = lobby(n, mode); g.begin(); while (g.phase === 'draft') g.autoDraft(); g.closeVote();
     const all = g.players.flatMap(p => p.team);
     assert.equal(new Set(all).size, all.length); assert.ok(g.players.every(p => p.team.length === 3), `${mode} ${n}`);
   }
@@ -76,7 +77,7 @@ test('drafting out of turn, or a taken or made-up racer, is refused', () => {
 test('each teammate races before anyone repeats', () => {
   for (const n of [4, 12]) {
     const g = lobby(n, 'draft'); g.begin(); while (g.phase === 'draft') g.autoDraft();
-    playRace(g); g.deal(); playRace(g); g.deal(); playRace(g); assert.equal(g.phase, 'final');
+    playRace(g); nextRace(g); playRace(g); nextRace(g); playRace(g); assert.equal(g.phase, 'final');
     for (const p of g.players) assert.equal(new Set(p.raced).size, p.team.length);
   }
 });
@@ -84,6 +85,7 @@ test('someone joining mid-draft never takes racers the draft needs', () => {
   for (let n = 2; n <= 11; n++) {
     const g = lobby(n, 'draft'); g.begin(); g.autoDraft(); const err = g.addPlayer('late', 'Late');
     while (g.phase === 'draft') assert.ok(g.autoDraft());
+    g.closeVote();
     assert.ok(g.players.filter(p => p.id !== 'late').every(p => p.team.length === g.draft.size));
     if (!err) { assert.ok(g.player('late').team.length > 0); assert.ok(g.hands.late.length > 0); }
   }
@@ -125,26 +127,58 @@ test('Luther gets no roll when he wins himself', () => {
 });
 test('random mode deals everyone new racers for every race', () => {
   for (let n = 2; n <= 12; n++) for (let i = 0; i < 60; i++) {
-    const g = lobby(n, 'random'); g.begin();
+    const g = lobby(n, 'random'); g.begin(); g.closeVote();
     for (let r = 1; r <= 3; r++) {
       const all = g.players.flatMap(p => g.hands[p.id]); assert.equal(new Set(all).size, all.length);
       assert.ok(g.players.every(p => g.hands[p.id].length === 3));
-      playRace(g); if (r < 3) g.deal();
+      playRace(g); if (r < 3) nextRace(g);
     }
     for (const p of g.players) assert.equal(new Set(p.seen).size, p.seen.length, `${n} players: repeat`);
   }
 });
 test('someone joining a random game mid-race gets racers for the next one', () => {
-  const g = lobby(10, 'random'); g.begin(); assert.equal(g.addPlayer('late', 'Late'), null); playRace(g); g.deal();
+  const g = lobby(10, 'random'); g.begin(); assert.equal(g.addPlayer('late', 'Late'), null); playRace(g); nextRace(g);
   assert.equal(g.hands.late.length, 3); assert.equal(new Set(g.players.flatMap(p => p.team)).size, 33);
 });
-test('each race has its own track, and only the new ones have stars', () => {
-  assert.equal(TRACKS.length, 3); const stars = TRACKS.map(t => Object.values(t.tiles).filter(x => x === 'STAR').length);
-  assert.equal(stars[0], 0); assert.ok(stars[1] && stars[2]);
+test('every track is legal, and three have stars', () => {
+  assert.equal(TRACKS.length, 6); assert.equal(new Set(TRACKS.map(t => t.name)).size, 6); const stars = TRACKS.map(t => Object.values(t.tiles).filter(x => x === 'STAR').length);
+  assert.deepEqual(stars.map(n => n > 0), [false, true, true, true, false, false]); assert.ok(TRACKS.every(t => t.about && t.about.length <= 60));
   for (const t of TRACKS) for (const [k, v] of Object.entries(t.tiles)) assert.ok(k > 0 && k < FIN && /^([+-]\d|TRIP|STAR|ROLL|SWAP)$/.test(v));
 });
+test('every track has a shape with 31 spots that fit the screen and never overlap', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../public/tv.html'), 'utf8'), from = src.indexOf('const along ='), to = src.indexOf('const ALL =');
+  const shapes = new Function(src.slice(from, to) + 'return SHAPES;')().map(f => f()); assert.equal(shapes.length, TRACKS.length);
+  shapes.forEach((pts, s) => {
+    assert.equal(pts.length, FIN + 1, TRACKS[s].name);
+    pts.forEach(([x, y], i) => {
+      assert.ok(x >= 80 && x <= 1520 && y >= 210 && y <= 620, `${TRACKS[s].name} ${i}: ${x}, ${y}`);
+      for (let j = 0; j < i; j++) assert.ok(Math.hypot(x - pts[j][0], y - pts[j][1]) >= 100, `${TRACKS[s].name}: ${j} and ${i} overlap`);
+    });
+  });
+});
+test('the map with the most votes is raced, and never comes up again that game', () => {
+  const g = lobby(4, 'random'); g.begin(); assert.equal(g.phase, 'vote'); assert.equal(g.maps().length, 6);
+  for (const bad of [6, -1, '3', null, undefined, 1.5]) assert.equal(g.vote('p0', bad), false);
+  assert.equal(g.vote('stranger', 3), false);
+  assert.ok(g.vote('p0', 1)); assert.ok(g.vote('p0', 3)); g.vote('p1', 3); g.vote('p2', 5); g.closeVote(); // p0 changed their mind
+  assert.equal(g.track.name, TRACKS[3].name); assert.deepEqual(g.voted, { votes: 2, of: 3, tie: false }); assert.equal(g.phase, 'pick'); assert.equal(g.raceNo, 1);
+  assert.equal(g.vote('p0', 1), false); playRace(g); g.openVote();
+  assert.deepEqual(g.maps(), [0, 1, 2, 4, 5]); assert.equal(g.vote('p0', 3), false); assert.deepEqual(g.votes, {});
+  g.resetForNewGame(); g.begin(); assert.equal(g.maps().length, 6);
+});
+test('a tied vote picks one of the tied maps, and no votes picks any map', () => {
+  const tied = new Set(), none = new Set();
+  for (let i = 0; i < 300; i++) {
+    let g = lobby(3, 'random'); g.begin(); g.vote('p0', 2); g.vote('p1', 4); g.closeVote(); tied.add(g.map); assert.equal(g.voted.tie, true);
+    g = lobby(3, 'random'); g.begin(); g.closeVote(); none.add(g.map);
+  }
+  assert.deepEqual([...tied].sort(), [2, 4]); assert.equal(none.size, 6);
+});
+test('a player who leaves takes their vote with them', () => {
+  const g = lobby(3, 'random'); g.begin(); g.vote('p0', 2); g.vote('p1', 4); g.removePlayer('p0'); g.closeVote(); assert.equal(g.map, 4);
+});
 test('landing on a star scores 1 point, by roll or by push, and passing one does not', () => {
-  const g = race(['santa', 'krampus'], [1, 3]); g.raceNo = 2; // stars at 4, 10, 19, 25
+  const g = race(['santa', 'krampus'], [1, 3]); g.map = 1; // stars at 4, 10, 19, 25
   at(g, 1).pos = 0; g.mainMove(at(g, 0), 3); assert.equal(g.player('p0').score, 1);
   g.race.tiles.clear(); g.mainMove(at(g, 0), 9); assert.equal(g.player('p0').score, 1);
   g.race.tiles.clear(); g.relocate([[at(g, 0), 10]]); assert.equal(g.player('p0').score, 2);
@@ -178,15 +212,15 @@ test('+ and - spots only sometimes lead onto another special space, and never st
 });
 test('no track traps the Yeti, Tangled Lights and Tiny Tim in an endless race', () => {
   let seed = 1; const rng = () => (seed = seed * 48271 % 2147483647) / 2147483647; // the same dice every time
-  for (let i = 0; i < 900; i++) {
-    const g = race(['yeti', 'lights', 'tinytim', 'mariah', 'coal'], [0, 0, 0, 0, 0]); g.rng = rng; g.raceNo = 1 + i % 3;
+  for (let i = 0; i < 1800; i++) {
+    const g = race(['yeti', 'lights', 'tinytim', 'mariah', 'coal'], [0, 0, 0, 0, 0]); g.rng = rng; g.map = i % TRACKS.length;
     let turns = 0; while (g.phase === 'race' && turns++ < 800) { const c = g.current().pid; assert.ok(g.act(c, ...bot(g, c))); }
     assert.notEqual(g.phase, 'race', `${g.track.name} never ended`);
   }
 });
 test('ROLL moves a racer again and SWAP trades places once', () => {
-  let g = race(['santa', 'coal'], [1, 0]); g.raceNo = 2; roll(g, 3); g.relocate([[at(g, 0), 8]]); assert.equal(at(g, 0).pos, 11);
-  g = race(['santa', 'coal'], [1, 20]); g.raceNo = 2; g.relocate([[at(g, 0), 15]]);
+  let g = race(['santa', 'coal'], [1, 0]); g.map = 1; roll(g, 3); g.relocate([[at(g, 0), 8]]); assert.equal(at(g, 0).pos, 11);
+  g = race(['santa', 'coal'], [1, 20]); g.map = 1; g.relocate([[at(g, 0), 15]]);
   assert.equal(at(g, 0).pos, 20); assert.equal(at(g, 1).pos, 15); assert.equal(g.race.events.filter(e => e.title === 'SWITCHEROO!').length, 1);
 });
 test('powers have no limits', () => {
@@ -259,5 +293,5 @@ test('the BB gun hits, misses, or bounces back', () => {
 test('the Polar Bear goes again right behind a racer, but only if he moved ahead', () => {
   let g = race(['polarbear', 'coal'], [1, 5]); roll(g, 3); g.act('p0', 'roll'); assert.equal(at(g, 0).pos, 4); assert.equal(g.current().pid, 'p0');
   g = race(['polarbear', 'coal'], [1, 9]); roll(g, 3); g.act('p0', 'roll'); assert.equal(g.current().pid, 'p1');
-  g = race(['polarbear', 'coal', 'leglamp'], [5, 3, 5]); g.raceNo = 2; g.race.from = 5; g.act('p0', 'roll'); assert.equal(at(g, 0).pos, 2); assert.equal(g.current().pid, 'p1'); // 1 onto -4
+  g = race(['polarbear', 'coal', 'leglamp'], [5, 3, 5]); g.map = 1; g.race.from = 5; g.act('p0', 'roll'); assert.equal(at(g, 0).pos, 2); assert.equal(g.current().pid, 'p1'); // 1 onto -4
 });
