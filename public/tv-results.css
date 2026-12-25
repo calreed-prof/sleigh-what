@@ -1,0 +1,46 @@
+/* TV: racer reveal, race results and final scores */
+.res-scene { position: absolute; inset: 0; width: 1600px; height: 900px; overflow: visible; }
+.rtag { display: inline-flex; max-width: 100%; filter: drop-shadow(0 .12em 0 rgb(17 25 40 / .38)); }
+@keyframes res-land { from { transform: translateY(-130px); opacity: 0; } 55% { transform: translateY(0); opacity: 1; } 70% { transform: scale(1.06, .92); } 85% { transform: scale(.98, 1.03); } }
+@keyframes res-champ { from { transform: translateY(-420px); } 50% { transform: translateY(0) scale(1); } 62% { transform: scale(1.1, .86); } 78% { transform: scale(.96, 1.05); } }
+@keyframes res-step { from { transform: translateY(110%); } }
+
+/* Reveal: a starting line-up on a snowy hill */
+[data-screen=reveal] .head { top: 24px; align-items: center; gap: 36px; } [data-screen=reveal] .head h1 { font-size: 70px; white-space: nowrap; } [data-screen=reveal] .head p { font-size: 27px; line-height: 1.2; }
+[data-screen=reveal] .foot { left: auto; right: 60px; bottom: auto; top: 28px; }
+.rvrow { position: absolute; left: 10px; right: 10px; display: flex; justify-content: center; gap: 14px; }
+.rv { width: var(--w); position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; color: var(--ink); animation: res-land .5s ease-out backwards; transform-origin: 50% var(--a); }
+.rv > i { position: absolute; top: calc(var(--a) * .9); width: calc(var(--a) * .86); height: calc(var(--a) * .12); border-radius: 50%; background: var(--shade); }
+.rv .art { width: var(--a); height: var(--a); flex: none; position: relative; }
+.rv .rtag { font-size: var(--g); margin-top: calc(var(--g) * -.3); position: relative; }
+.rv h3 { font-size: var(--n); margin: .26em 0 .16em; } .rv p { font-size: var(--t); line-height: 1.15; text-wrap: balance; }
+
+/* Results: a painted podium, and everyone's overall score beside it */
+[data-screen=results] .foot { color: var(--ink); }
+.podium { position: absolute; left: 40px; width: 830px; bottom: 112px; display: flex; justify-content: center; align-items: flex-end; gap: 10px; }
+.step { --face: var(--gold); --edge: #c98a12; --h: 360px; --a: 280px; flex: 0 1 260px; min-width: 0; display: flex; flex-direction: column; align-items: center; animation: res-land .55s ease-out backwards; transform-origin: 50% 100%; }
+.step .art { width: var(--a); height: var(--a); flex: none; margin-bottom: -16px; position: relative; z-index: 1; }
+.block { width: 100%; height: var(--h); background: var(--face); color: var(--ink); border-radius: 14px 14px 6px 6px; box-shadow: 0 10px 0 var(--edge); border-top: 24px solid var(--snow); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 6px 8px; text-align: center; }
+.block .rank { font-size: 76px; } .block .rtag { font-size: 28px; } .block small { font-size: 22px; line-height: 1.05; } .block .pts { font-size: 34px; }
+.s2 { --face: #b4d0e2; --edge: #7fa3bb; --h: 290px; --a: 220px; } .s3 { --face: var(--red); --edge: #7d0a1d; --h: 245px; --a: 210px; } .s3 .block { color: #fff; } .s4 { --face: var(--green); --edge: #23834a; --h: 215px; --a: 185px; }
+.s2 .rank { font-size: 60px; } .s3 .rank { font-size: 52px; } .s4 .rank { font-size: 44px; } .s3 .pts, .s4 .pts { font-size: 28px; }
+.p4 .block .rtag { font-size: 25px; }
+.p2 .step { flex-basis: 340px; } .p2 .s1 { --a: 320px; } .p2 .s2 { --a: 270px; }
+.p1 .step { flex-basis: 440px; --a: 380px; --h: 300px; } .p1 .rtag { font-size: 42px; } .p1 .pts { font-size: 42px; } .p1 small { font-size: 28px; }
+
+.table { position: absolute; left: 910px; right: 50px; top: 38px; } .table h2 { font-size: 44px; color: var(--head); text-align: right; margin-bottom: 8px; }
+.tr { display: flex; align-items: center; gap: 14px; min-height: var(--row); } .tr + .tr { border-top: 3px solid var(--ground2); }
+.tr .rk { font: 1.05em Lilita; width: 1.3em; text-align: right; flex: none; } .tr .mn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; } .tr .nm2 { flex: none; width: 7.5em; display: flex; }
+.tr .why { flex: 1; min-width: 0; font-size: var(--why); line-height: 1.12; display: flex; flex-wrap: wrap; gap: 0 16px; } .tr .why span { white-space: nowrap; } .tr .why b { font-weight: 700; }
+:is(.big3, .mid) .mn { flex-direction: column; align-items: flex-start; gap: 9px; } :is(.big3, .mid) .why { flex: none; padding-left: 6px; } :is(.big3, .mid) .why:empty { display: none; }
+.tr .sc { font: 1.6em Lilita; min-width: 1.3em; text-align: right; color: var(--head); flex: none; }
+.table.big3 { top: 250px; font-size: 38px; --row: 150px; --why: 28px; } .table.mid { top: 90px; font-size: 32px; --row: 112px; --why: 24px; } .table.small { font-size: 28px; --row: 80px; --why: 22px; } .table.tiny { top: 22px; font-size: 25px; --row: 63px; --why: 20px; }
+
+/* Final: the champion on a gold ground */
+.champs { position: absolute; left: 40px; width: 860px; top: 0; bottom: 0; } .champs h1 { position: absolute; top: 40px; left: 0; right: 0; text-align: center; white-space: nowrap; }
+.champs .in { position: absolute; left: 0; right: 0; bottom: 104px; display: flex; flex-wrap: wrap-reverse; justify-content: center; gap: 6px 10px; }
+.ch { width: var(--w); display: flex; flex-direction: column; align-items: center; animation: res-champ .8s ease-in backwards; transform-origin: 50% 90%; }
+.ch svg { width: var(--a); height: var(--a); flex: none; } .ch .rtag { font-size: var(--g); margin-top: calc(var(--g) * -.45); position: relative; }
+/* White edges, like the racers' stickers, so a gold tag or star shows on gold. */
+[data-screen=final] :is(.rtag, .starspot) { filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 .1em 0 rgb(17 25 40 / .4)); } .ch .starspot { scale: .82; transform-origin: 50% 100%; }
+ [data-screen=final] .tr .lost { color: #8a0b1c; } [data-screen=results] .tr .lost { color: #ffc2c2; }

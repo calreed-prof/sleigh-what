@@ -138,7 +138,7 @@ const host = {
   kick: b => { if (game.phase === 'race' || game.phase === 'reveal' || game.phase === 'pick' || game.phase === 'draft') return 'Remove players between races.'; game.removePlayer(b.target); for (const r of phones.get(b.target) || []) write(r, GONE); sync2(); return null; },
   newgame: () => { clearTimeout(turnTimer); clearTimeout(busyTimer); busyUntil = 0; sent = 0; paused = false; game.resetForNewGame(); for (const t of tvs) write(t, { type: 'reset' }); sync(); return null; },
 };
-const FILES = { '/tv': 'tv.html', '/art.js': 'art.js', '/LilitaOne.woff2': 'LilitaOne.woff2', '/Chango.woff2': 'Chango.woff2', '/Fredoka.woff2': 'Fredoka.woff2', '/style.css': 'style.css' };
+const FILES = { '/tv': 'tv.html', '/art.js': 'art.js', '/LilitaOne.woff2': 'LilitaOne.woff2', '/Chango.woff2': 'Chango.woff2', '/Fredoka.woff2': 'Fredoka.woff2', '/style.css': 'style.css', ...Object.fromEntries(['track', 'race', 'setup', 'results'].flatMap(n => [`tv-${n}.js`, `tv-${n}.css`]).map(f => ['/' + f, f])) };
 const TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', woff2: 'font/woff2' };
 
 const server = http.createServer((req, res) => {

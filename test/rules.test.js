@@ -146,7 +146,7 @@ test('every track is legal, and three have stars', () => {
   for (const t of TRACKS) for (const [k, v] of Object.entries(t.tiles)) assert.ok(k > 0 && k < FIN && /^([+-]\d|TRIP|STAR|ROLL|SWAP)$/.test(v));
 });
 test('every track has a shape with 31 spots that fit the screen and never overlap', () => {
-  const src = fs.readFileSync(path.join(__dirname, '../public/tv.html'), 'utf8'), from = src.indexOf('const along ='), to = src.indexOf('const ALL =');
+  const src = fs.readFileSync(path.join(__dirname, '../public/tv-track.js'), 'utf8'), from = src.indexOf('const along ='), to = src.indexOf('const ALL =');
   const shapes = new Function(src.slice(from, to) + 'return SHAPES;')().map(f => f()); assert.equal(shapes.length, TRACKS.length);
   shapes.forEach((pts, s) => {
     assert.equal(pts.length, FIN + 1, TRACKS[s].name);

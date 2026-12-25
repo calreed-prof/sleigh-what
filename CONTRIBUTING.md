@@ -23,10 +23,14 @@ These rules apply to everyone, people and AI agents alike.
 | `server.js` | Web server, joining, timers, and what each screen is sent |
 | `qr.js` | Makes the QR code |
 | `sim.js` | Simulates thousands of races to check balance |
-| `public/tv.html` | TV screens, animation and sound |
+| `public/tv.html` | TV page: connection, event playback, timing and sound |
+| `public/tv-track.js`, `.css` | The six tracks: shapes, spaces and scenery |
+| `public/tv-race.js`, `.css` | The rest of the race screen, and the pop-ups |
+| `public/tv-setup.js`, `.css` | Lobby, draft, map vote and racer pick |
+| `public/tv-results.js`, `.css` | Racer reveal, results and final scores |
 | `public/phone.html` | Phone controller |
-| `public/art.js` | Racer drawings, dice, starbursts and the title |
-| `public/style.css` | Shared colors, fonts, cards and buttons |
+| `public/art.js` | Racer drawings, dice, gift tags, snowdrifts, starbursts and the title |
+| `public/style.css` | Shared fonts, cards, buttons and gift tags, and the background color of each screen |
 | `test/` | Rules tests, and full games played by simulated phones |
 
 ## How a turn works
@@ -59,7 +63,7 @@ People leave the TV and phone pages open between versions. An old page has old d
 
 ## Add or change a track
 
-Tracks are in `TRACKS` in `engine.js`. Players vote for one before each race, and a track can't come up twice in a game. Each has 30 spaces, a short `about` line for the vote, and tiles are `'+N'`, `'-N'`, `'TRIP'`, `'STAR'`, `'ROLL'` or `'SWAP'`. Moves of + and - must never lead back to where they started. At most a quarter of them on each track may lead onto another special space, and never onto another + or -. There are tests for both. The matching shape is in `SHAPES` in `public/tv.html`, in the same order, with 31 spots at least 100 apart. `along()` spreads them evenly along a line. Run `npm run balance` afterward. It plays all the tracks.
+Tracks are in `TRACKS` in `engine.js`. Players vote for one before each race, and a track can't come up twice in a game. Each has 30 spaces, a short `about` line for the vote, and tiles are `'+N'`, `'-N'`, `'TRIP'`, `'STAR'`, `'ROLL'` or `'SWAP'`. Moves of + and - must never lead back to where they started. At most a quarter of them on each track may lead onto another special space, and never onto another + or -. There are tests for both. The matching shape is in `SHAPES` in `public/tv-track.js`, in the same order, with 31 spots at least 100 apart. `along()` spreads them evenly along a line. Run `npm run balance` afterward. It plays all the tracks.
 
 ## Add or change a racer
 
@@ -73,7 +77,13 @@ Racers are never shared, so the number of racers sets the team size (`teamSize()
 
 ## Look and feel
 
-Sticker style: pine green background, holly red, gold and cream, thick black outlines, hard shadows and slight tilts. Chango is only for the title, Lilita One is for headings and buttons, and Fredoka is for everything else.
+Every screen is a snowy place, not a stack of boxes, and the racer drawings are the stars.
+
+- Thick black outlines are only for toys: racers, spaces, dice and the title. Panels, buttons and scenery have none, so the toys stand out.
+- Panels and buttons (`.card`, `.btn`) are flat color with a thick lower edge. Use few of them.
+- A player is always a gift tag in their color: `tag(player)`. Snow comes from `drift()`.
+- The background changes with each step of the game, and matches on the TV and phones. Use `--ground`, `--on` and `--head` from `style.css` instead of fixed colors.
+- Chango is only for the title, Lilita One is for headings, names and buttons, and Fredoka is for everything else.
 
 TV and phone screens are updated with `redraw()`, which changes only what's different, so names and cards don't pop in again. When a racer is using someone else's power, always show their own name and drawing, with the power as a badge: `art(card, power)`.
 
