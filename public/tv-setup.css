@@ -13,7 +13,6 @@
 .hang .tag { padding: 0 .4em 0 1em; }
 .hang::before { content: ''; position: absolute; z-index: 1; left: 50%; top: -9px; width: 12px; height: 32px; margin-left: -6px; border-radius: 4px; background: #e0b27c; box-shadow: inset -4px 0 0 #b98449; }
 .hang button { position: absolute; right: 0; top: -6px; width: 34px; height: 34px; border-radius: 50%; background: #fff; color: var(--ink); font-size: 24px; line-height: 1; opacity: 0; z-index: 2; } .hang:hover button, .hang button:focus { opacity: 1; } .hang button:hover { background: var(--red); color: #fff; }
-.nobody { position: absolute; left: 0; width: 1150px; top: 520px; text-align: center; font-size: 36px; }
 .cast { position: absolute; left: -30px; right: -30px; bottom: 158px; display: flex; align-items: flex-end; justify-content: space-between; } .cast div { flex: none; margin-left: -30px; margin-right: -30px; }
 .bank { position: absolute; left: 0; right: 0; bottom: 0; height: 192px; } .bank::after { content: ''; position: absolute; inset: 60px 0 0; background: var(--snow); } .bank .drift { height: 90px; }
 .modes { position: absolute; left: 60px; bottom: 24px; display: flex; gap: 8px; padding: 8px; border-radius: 24px; background: var(--ice); }

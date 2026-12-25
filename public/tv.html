@@ -45,13 +45,13 @@ function render() {
     if (layoutKey !== key || !$('.strip')) {
       view.innerHTML = raceScreen(s);
     }
-    layoutKey = key; cur = s.race.current; strip(); place(); nowPanel();
+    layoutKey = key; cur = s.race.current; strip(); place(); nowPanel(); fitTags();
     for (const r of s.race.racers) document.getElementById('t' + r.pid)?.classList.toggle('down', r.skip && !r.finished);
     return;
   }
   const screen = s.phase + s.raceNo, first = layoutKey !== screen, html = SCREENS[s.phase](s);
   if (first) view.innerHTML = html; else redraw(view, html);
-  layoutKey = screen; if (first && s.phase === 'final') sfx.win();
+  layoutKey = screen; fitTags(); if (first && s.phase === 'final') sfx.win();
 }
 // Announces the map that won. It clears itself, so nothing has to wait for it.
 function mapWinner() {
