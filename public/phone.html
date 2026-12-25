@@ -1,63 +1,149 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f4c35"><title>Sleigh What?!</title><link rel="stylesheet" href="/style.css?v=%V%"><script src="/art.js?v=%V%"></script>
 <style>
-body { min-height: 100dvh; padding: max(14px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom)); touch-action: manipulation; -webkit-user-select: none; user-select: none; }
-#app { max-width: 460px; margin: auto; display: flex; flex-direction: column; gap: 16px; }
-.logo { font-size: min(56px, 15vw); margin: 34px 0 14px 8px; }
-.bar { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 600; } .bar i { width: 24px; height: 24px; border: 4px solid var(--ink); border-radius: 50%; } .bar span:last-child { margin-left: auto; font: 22px Lilita; color: var(--gold); }
-h1 { font-size: 38px; color: var(--gold); } p { font-size: 19px; line-height: 1.3; }
-input { width: 100%; font: 600 28px Fredoka; padding: 14px 18px; border: 5px solid var(--ink); border-radius: 18px; background: #fff; color: var(--ink); -webkit-user-select: text; user-select: text; } input:focus { outline: 4px solid var(--gold); } label { font-size: 21px; font-weight: 600; }
-.btn { width: 100%; font-size: 32px; min-height: 68px; } .btn.main { background: var(--red); color: #fff; font-size: 66px; min-height: 170px; } .btn.main.mid { font-size: 38px; min-height: 92px; } .btn.alt { background: var(--gold); font-size: 25px; } .btn.sm { font-size: 22px; background: var(--cream); min-height: 56px; }
-.rc { display: flex; align-items: center; gap: 16px; padding: 14px 16px; text-align: left; width: 100%; box-shadow: 6px 6px 0 var(--ink); } .rc .art { width: 92px; height: 92px; flex: none; } .rc h2 { font-size: 25px; margin-bottom: 5px; } .rc p { font-size: 18px; line-height: 1.2; font-weight: 500; } .rc.on { outline: 6px solid #fff; outline-offset: 2px; } .rc.off { opacity: .5; }
-.tg { display: flex; align-items: center; gap: 12px; border: 4px solid var(--ink); border-radius: 14px; padding: 7px 14px; color: var(--ink); font-size: 21px; font-weight: 700; width: 100%; text-align: left; } .tg .art { width: 48px; height: 48px; flex: none; } .tg small { display: block; font-size: 15px; font-weight: 500; } .tg em { margin-left: auto; font: 18px Lilita; } .tg.on { outline: 5px solid #fff; }
-.tm { display: flex; gap: 10px; flex-wrap: wrap; } .tm div { width: 92px; text-align: center; font-size: 14px; line-height: 1.1; font-weight: 600; } .tm .art { width: 58px; margin: 0 auto 4px; } .tm .used { opacity: .4; }
-.lock { position: sticky; bottom: 14px; z-index: 5; } .modes { display: flex; gap: 12px; } .modes button { flex: 1; border: 4px solid var(--ink); border-radius: 14px; background: var(--pine2); color: #fff; padding: 12px 6px; font: 20px Lilita; } .modes .on { background: var(--cream); color: var(--ink); }
-.mv { display: block; text-align: left; font-size: 27px; text-transform: none; background: var(--cream); } .mv small { display: block; font: 500 19px/1.2 Fredoka; margin-top: 4px; } .mv.on { background: var(--gold); outline: 5px solid #fff; }
-.list { display: grid; gap: 10px; } #err { position: fixed; left: 18px; right: 18px; bottom: 24px; background: var(--ink); padding: 14px; border-radius: 14px; text-align: center; font-size: 19px; } #err:empty { display: none; } .die { width: 90px; } .row { display: flex; align-items: center; gap: 16px; }
+/* Every screen is the same place: sky at the top, your racer in the middle, and snow at the bottom, where your thumb is. */
+html { -webkit-text-size-adjust: 100%; }
+body { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+button { touch-action: manipulation; }
+#app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; overflow-x: clip; }
+.bar, .sky, .snow, .cards { padding-left: max(18px, 50% - 230px); padding-right: max(18px, 50% - 230px); }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: max(14px, env(safe-area-inset-top)); font-size: 24px; } .bar .tag { min-width: 0; } .score { flex: none; font-size: 18px; font-weight: 600; } .score b { font-size: 30px; margin-right: 2px; }
+.sky { padding-top: 16px; } .sky h1 { font-size: 42px; color: var(--head); } .sky h1:has(.tag), .snow p:has(> .tag) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; } .sky h1:has(.tag) { font-size: min(38px, 10vw); } .sky h1 .tag { font-size: .84em; } .sky p { font-size: 18px; line-height: 1.3; margin-top: 8px; text-wrap: pretty; }
+.scene { position: relative; flex: 1 1 130px; min-height: 130px; } .scene .drift { position: absolute; left: 0; bottom: -1px; height: 74px; } .scene.low { min-height: 56px; flex-basis: 56px; max-height: 130px; } .scene.low .drift { height: 50px; }
+.hero { position: absolute; inset: 8px 0 12px; display: flex; align-items: flex-end; justify-content: center; } .hero .art { height: 100%; max-height: min(340px, 82vw); flex: none; position: relative; transition: transform .3s; }
+.hero.trio .art { max-height: min(31vw, 180px); margin: 0 -3px; } .hero.trio .art:nth-child(2) { max-height: min(40vw, 230px); z-index: 1; }
+.hero.team { gap: 0; } .hero.team .art { min-width: 0; flex: 0 1 130px; height: auto; max-height: 100%; } .hero.team .used { opacity: .5; }
+.hero.down .art { transform: translateY(3%) rotate(-82deg); }
+.hero.up .art { animation: hop .5s ease-out 2; } @keyframes hop { 40% { transform: translateY(-9%); } }
+.hero .starburst { position: absolute; bottom: 7%; height: 106%; max-height: 106vw; }
+.hero .die { width: 112px; flex: none; margin: 0 0 6px 4px; animation: land .35s ease-out; } .hero.rolled .art { max-height: min(250px, 56vw); } @keyframes land { from { transform: translateY(-60px) rotate(-90deg); } }
+.snow { --on: var(--ink); background: var(--snow); color: var(--ink); padding-top: 4px; padding-bottom: max(22px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; position: relative; } .snow p { font-size: 18px; line-height: 1.3; text-wrap: pretty; }
+.info h2 { font-size: 27px; margin-bottom: 4px; }
+.btn { width: 100%; min-height: 66px; font-size: 28px; } .btn.main { font-size: 38px; min-height: 104px; } .btn.sm { font-size: 22px; min-height: 54px; padding: 10px 20px; }
+.acts { display: grid; gap: 16px; } .acts:empty { display: none; }
+/* The Roll button is a toy, so it gets a toy's outline. Pressing it pushes the dome into its base. */
+.roll { --up: 30px; --h: 142px; position: relative; display: block; width: 100%; max-width: 360px; height: 206px; margin: 0 auto; padding: 0; background: none; border-radius: 50%; animation: rise .35s ease-out; } @keyframes rise { from { transform: scale(.7); } }
+.roll::before { content: ''; position: absolute; inset: 58px 0 0; border-radius: 50%; background: var(--gold); border: 5px solid var(--ink); box-shadow: inset 0 -12px 0 #c98a12; }
+.roll i { position: absolute; left: 6%; right: 6%; top: calc(30px - var(--up) + var(--h) / 2); bottom: 20px; background: #7d0a1d; border: solid var(--ink); border-width: 0 5px 5px; border-radius: 0 0 50% 50% / 0 0 71px 71px; }
+.roll b { position: absolute; left: 6%; right: 6%; top: calc(30px - var(--up)); height: var(--h); display: grid; place-items: center; border-radius: 50%; background: var(--red); border: 5px solid var(--ink); color: #fff; font-size: min(78px, 20vw); }
+.roll b::before { content: ''; position: absolute; left: 17%; top: 11%; width: 30%; height: 13%; border-radius: 50%; background: #f0566b; transform: rotate(-13deg); }
+.roll:active { --up: 6px; }
+/* The next few spaces on the track */
+.strip { width: fit-content; max-width: 100%; display: flex; gap: 4px; position: relative; padding-top: 30px; } .strip::before { content: ''; position: absolute; left: 10px; right: 10px; bottom: 16px; height: 12px; background: var(--ink); }
+.sp { position: relative; flex: 0 1 auto; width: 52px; min-width: 0; height: 44px; display: grid; place-items: center; border: 3px solid var(--ink); border-radius: 10px; background: #fff; font: 16px/1 Lilita; } .sp .art { position: absolute; width: 50px; bottom: 14px; left: 50%; margin-left: -25px; } .sp .starspot { width: 34px; }
+.sp.g { background: var(--green); font-size: 20px; } .sp.bk { background: #ff8a3c; font-size: 20px; } .sp.r { background: var(--red); color: #fff; } .sp.st { background: #2b3f94; } .sp.ro { background: #7d4bd1; color: #fff; } .sp.sw { background: #ff6fb5; letter-spacing: -.7px; } .sp.f { background: conic-gradient(#111 25%, #fff 0 50%, #111 0 75%, #fff 0) 0 0 / 50% 50%; }
+/* Lists of players. Each row is a gift tag you can tap. */
+.list { display: grid; gap: 8px; } .pl { display: block; width: 100%; padding: 0; background: none; border-radius: 12px; text-align: left; filter: drop-shadow(0 0 1px #6d8ba0) drop-shadow(0 4px 0 var(--shade)); transition: transform .08s; } .pl:active { transform: translateY(3px); }
+.pl > span { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 3px 14px 3px 34px; background: var(--c); color: var(--ink); clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 70%, 0 30%); position: relative; } .pl > span::before { content: ''; position: absolute; left: 14px; top: 50%; width: 11px; height: 11px; margin-top: -5.5px; border-radius: 50%; background: var(--ink); }
+.pl .art { width: 46px; height: 46px; flex: none; } .pl b { flex: 1; min-width: 0; font: 21px/1.05 Lilita; } .pl small { display: block; font: 500 16px/1.1 Fredoka; } .pl em { flex: none; display: flex; align-items: center; gap: 6px; font: 18px Lilita; } .pl.on > span { min-height: 66px; } .pl.on .art { width: 60px; height: 60px; }
+.ck { width: 26px; height: 26px; flex: none; }
+.mark { display: inline-flex; align-items: center; gap: 6px; font: 18px/1 Lilita; }
+/* Picking a racer */
+.cards { flex: 1; display: flex; flex-direction: column; gap: 15px; padding-top: 12px; padding-bottom: 4px; } .cards + .drift { height: 30px; margin-bottom: -1px; }
+.rc { flex: 1 1 auto; display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 14px 8px 8px; text-align: left; transition: transform .12s; } .rc .art { width: 37%; max-width: 160px; flex: none; margin: -6px 0; } .rc h2 { font-size: 24px; margin-bottom: 4px; } .rc p { font-size: 17px; line-height: 1.2; } .rc .mark { margin-bottom: 6px; } .rc:active { transform: translateY(5px); box-shadow: 0 3px 0 var(--edge); }
+.rc.off { transform: translateY(6px) scale(.95); box-shadow: 0 2px 0 var(--edge); }
+.foot { padding-top: 0; padding-bottom: max(14px, env(safe-area-inset-bottom)); } .foot p { font-size: 16px; font-weight: 600; text-align: center; }
+/* The draft */
+.dr { display: flex; align-items: center; gap: 12px; width: calc(100% + 20px); margin: 0 -10px; padding: 6px 10px; background: none; border-radius: 18px; text-align: left; } .dr .art { width: 82px; flex: none; } .dr h2 { font-size: 22px; margin-bottom: 2px; } .dr p { font-size: 17px; line-height: 1.2; } .dr:active { background: var(--ice); } .dr.on { background: var(--gold); } .dr .mark { margin-bottom: 4px; }
+.draft { gap: 8px; } .lock { position: sticky; bottom: 0; z-index: 5; margin: 6px -18px calc(-1 * max(22px, env(safe-area-inset-bottom))); padding: 12px 18px max(20px, env(safe-area-inset-bottom)); background: var(--ice); } .lock .btn { font-size: 26px; } .lock p { text-align: center; font: 24px/1.1 Lilita; padding: 12px 0; }
+/* The map vote: each choice is a small view of that map, in its own colors */
+.maps { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; } .mv { --on: #fff; --head: var(--gold); position: relative; overflow: hidden; min-height: 144px; padding: 12px 12px 44px; border-radius: 18px; background: var(--ground); color: var(--on); text-align: left; display: flex; flex-direction: column; box-shadow: 0 7px 0 var(--ground2); transition: transform .08s; } .mv:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--ground2); } .mv:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 118px; }
+.mv h2 { font-size: 23px; color: var(--head); } .mv p { font-size: 16px; line-height: 1.15; margin-top: 4px; } .mv .drift { position: absolute; left: 0; bottom: 0; height: 44px; } .mv.on .drift { height: 66px; } .mv .mark { position: absolute; left: 12px; bottom: 8px; color: var(--ink); } .mv.on { outline: 6px solid var(--red); outline-offset: 3px; }
+/* Joining and the lobby */
+.join { padding-top: 6px; } .join .logo { font-size: min(62px, 15.5vw); margin: 26px 0 8px 4px; } .join form { display: grid; gap: 14px; } .join label { font: 26px/1 Lilita; }
+.ask { position: relative; border-radius: 14px; } .ask::before { content: ''; position: absolute; inset: 0; background: var(--gold); clip-path: polygon(24px 0, 100% 0, 100% 100%, 24px 100%, 0 70%, 0 30%); } .ask::after { content: ''; position: absolute; left: 18px; top: 50%; width: 15px; height: 15px; margin-top: -7.5px; border-radius: 50%; background: var(--ink); }
+.ask input { position: relative; display: block; width: 100%; height: 70px; padding: 0 16px 0 48px; border: 0; background: none; color: var(--ink); font: 32px Lilita; border-radius: 0; outline: 0; -webkit-appearance: none; -webkit-user-select: text; user-select: text; } .ask:focus-within { outline: 4px solid var(--ink); outline-offset: 3px; }
+.hang { padding-top: 0; text-align: center; } .hang .tag { display: flex; margin-top: 58px; } .hang > div { position: relative; font-size: min(46px, 12vw); max-width: 100%; display: inline-block; } .hang .str { position: absolute; z-index: 1; left: calc(.62em - 2px); top: 0; width: 4px; bottom: .77em; background: var(--cream); } .hang h1 { margin-top: 18px; }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; font-size: 19px; filter: drop-shadow(0 0 1px #6d8ba0) drop-shadow(0 3px 0 var(--shade)); }
+.snow p > .tag { font-size: 20px; }
+.modes { display: flex; gap: 12px; } .modes button { flex: 1; min-height: 72px; border-radius: 16px; background: var(--ice); color: var(--ink); padding: 10px 8px; font: 20px/1.1 Lilita; display: grid; gap: 5px; place-items: center; align-content: center; } .modes .on { background: var(--gold); box-shadow: 0 6px 0 #c98a12; }
+/* Results */
+.sky.res { text-align: center; } .res .n { display: block; font-size: min(124px, 33vw); line-height: .9; } .res h1.said { font-size: 50px; }
+.why { display: grid; gap: 6px; } .why p { display: flex; gap: 10px; font-size: 20px; } .why b { font: 24px/1 Lilita; min-width: 40px; }
+.rank { display: grid; gap: 7px; font-size: 21px; filter: drop-shadow(0 0 1px #6d8ba0); } .rank p { display: flex; align-items: center; gap: 10px; font: 20px Lilita; } .rank p > i { width: 48px; flex: none; font-style: normal; } .rank p > span { margin-left: auto; } .rank .tag { min-width: 0; } .rank .meRow { font-size: 26px; }
+#err { position: fixed; left: 18px; right: 18px; top: max(14px, env(safe-area-inset-top)); z-index: 9; max-width: 460px; margin: auto; background: var(--ink); color: #fff; padding: 14px; border-radius: 14px; text-align: center; font-size: 19px; } #err:empty { display: none; }
+@media (max-width: 350px) { .sky h1 { font-size: 36px; } .sp:nth-child(7) { display: none; } .rc .art { width: 31%; } .rc { padding-right: 12px; } .dr .art { width: 66px; } .roll { --h: 122px; height: 184px; } .pl em .ck + span { display: none; } .pl > span { gap: 8px; padding-right: 10px; } .pl b { font-size: 19px; } .pl em { font-size: 16px; } }
+@media (max-height: 700px) { .sky { padding-top: 10px; } .sky h1 { font-size: 34px; } .snow { gap: 10px; } .scene { min-height: 104px; flex-basis: 104px; } .scene .drift { height: 50px; } .mine .strip { display: none; } .roll { --h: 112px; height: 170px; } .roll b { font-size: 60px; } .join .logo { margin-top: 12px; } .res .n { font-size: 88px; } .hang .tag { margin-top: 34px; }  }
 </style></head><body><div id="app"></div><div id="err" role="alert"></div>
 <script>
-const app = document.querySelector('#app'), err = document.querySelector('#err'); let S = null, es, open = null, sel = null, phase = '', last = '', wasMine = false, sending = false;
+const app = document.querySelector('#app'), err = document.querySelector('#err'); let S = null, es, open = null, sel = null, phase = '', last = '', wasMine = false, sending = false, shown = null;
 let store = {}; try { store = localStorage; } catch { /* private mode */ }
 let token = store.sleigh || '';
 const P = id => S.players.find(p => p.id === id) || { name: '?', color: '#fff', score: 0 };
 const say = t => { err.textContent = t; clearTimeout(window.et); window.et = setTimeout(() => err.textContent = '', 2800); };
 async function post(name, body = {}) { if (sending) return {}; sending = true; try { const r = await (await fetch('/api/' + name, { method: 'POST', body: JSON.stringify({ v: '%V%', token, ...body }) })).json(); if (r.old) location.reload(); if (r.error) say(r.error); return r; } catch { say("Can't reach the game. Check your Wi-Fi."); return {}; } finally { sending = false; } }
+// The browser's own bar matches the ground.
+const tint = () => { document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).backgroundColor; };
+const scene = (cls, inside) => `<div class="scene">${drift(2)}<div class="hero ${cls}">${inside}</div></div>`;
+const TRIO = ['santa', 'ginger', 'frosty'].map(k => art(k)).join('');
+const check = '<svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#111"/><path d="M6.5 12.5l4 4 7-8" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const mark = t => `<span class="mark">${check}${t}</span>`;
 function joinScreen() {
-  S = null; last = ''; app.innerHTML = `${logo()}<form class="list" style="gap:16px"><label for="n">What's your name?</label><input id="n" maxlength="12" autocomplete="off" autocapitalize="words" enterkeyhint="go"><button class="btn">Join the race</button></form>`;
+  S = null; last = phase = ''; delete document.body.dataset.screen; delete document.body.dataset.track; tint();
+  app.innerHTML = `<div class="sky join">${logo()}</div>${scene('trio', TRIO)}<div class="snow join"><form><label for="n">What's your name?</label><div class="ask"><input id="n" maxlength="12" autocomplete="off" autocapitalize="words" enterkeyhint="go"></div><button class="btn red">Join the race</button></form></div>`;
   app.querySelector('form').onsubmit = async e => { e.preventDefault(); const r = await post('join', { name: app.querySelector('#n').value }); if (r.ok) { token = r.token; try { store.sleigh = token; } catch { /* fine */ } connect(); } };
 }
 function connect() { es?.close(); if (!token) return joinScreen(); es = new EventSource('/events?v=%V%&token=' + encodeURIComponent(token)); es.onmessage = e => { const m = JSON.parse(e.data); if (m.v && m.v !== '%V%') return location.reload(); if (m.type === 'gone') { es.close(); token = ''; try { delete store.sleigh; } catch { /* fine */ } return joinScreen(); } if (m.type === 'busy') { if (S) { S.busy = true; S.options = []; } } else S = m; if (S) draw(); }; }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && token) connect(); });
-const rcard = (c, tag = 'div', attr = '', cls = '') => `<${tag} class="rc card ${c.bg} ${cls}" ${attr}>${art(c.key, c.power)}<span><h2 class="big">${esc(c.name)}</h2><p>${esc(c.text)}</p></span></${tag}>`;
 const signed = n => (n < 0 ? '' : '+') + n;
+const ord = n => n + (['th', 'st', 'nd', 'rd'][n] || 'th');
+const pts = n => `${n} point${n === 1 ? '' : 's'}`;
 const racer = id => S.race?.racers.find(r => r.pid === id);
-const targetBtn = (id, attr, on, right = '') => { const l = S.lineup.find(x => x.pid === id); return `<button class="tg ${on ? 'on' : ''}" style="background:${P(id).color}" ${attr}>${art(l?.key)}<span>${esc(P(id).name)}<small>${esc(l?.name || '')}</small></span><em>${right}</em></button>`; };
+const pcard = (c, on, off) => `<button class="rc card ${on ? 'gold' : 'white'} ${off ? 'off' : ''}" data-pick="${c.key}" aria-pressed="${on}">${art(c.key)}<span>${on ? mark('Locked in') : ''}<h2 class="big">${esc(c.name)}</h2><p>${esc(c.text)}</p></span></button>`;
+const drow = (c, on, t) => `<button class="dr ${on ? 'on' : ''}" data-sel="${c.key}" aria-pressed="${on}">${art(c.key)}<span>${on ? mark(t) : ''}<h2 class="big">${esc(c.name)}</h2><p>${esc(c.text)}</p></span></button>`;
+const targetBtn = (id, attr, on, right = '') => { const l = S.lineup.find(x => x.pid === id); return `<button class="pl ${on ? 'on' : ''}" style="--c:${P(id).color}" ${attr}><span>${art(l?.key)}<b>${esc(P(id).name)}<small>${esc(l?.name || '')}</small></b><em>${on ? check : ''}<span>${on ? 'Your pick' : right}</span></em></span></button>`; };
+// Your space and the six after it, so you can see what a roll might land on.
+const KIND = { STAR: 'st', ROLL: 'ro', SWAP: 'sw', TRIP: 'r' };
+const strip = r => `<div class="strip" aria-hidden="true">${Array.from({ length: Math.min(7, 31 - r.pos) }, (_, i) => { const n = r.pos + i, t = S.track.tiles[n]; return `<div class="sp ${n === 30 ? 'f' : t ? KIND[t] || (t[0] === '+' ? 'g' : 'bk') : ''}">${i === 0 ? art(r.card, r.key) : n === 30 ? '' : t === 'STAR' ? star() : t || n}</div>`; }).join('')}</div>`;
 function draw() {
-  const s = S, me = P(s.me), r = racer(s.me), has = t => Object.values(s.track.tiles).includes(t); let h = `<div class="bar"><i style="background:${me.color}"></i>${esc(me.name)}<span>${me.score} point${me.score === 1 ? '' : 's'}</span></div>`;
-  const go = (t, small) => s.isVip ? `<button class="btn ${small ? 'sm' : ''}" data-adv>${t}</button>` : '';
-  const team = s.mode === 'draft' && s.team.length ? `<p><b>Your team</b></p><div class="tm">${s.team.map(c => `<div class="${c.raced ? 'used' : ''}">${art(c.key)}${esc(c.name)}</div>`).join('')}</div>` : '';
+  const s = S, me = P(s.me), r = racer(s.me), has = t => Object.values(s.track.tiles).includes(t), bar = `<div class="bar">${tag(me)}<span class="score"><b class="big">${me.score}</b> point${me.score === 1 ? '' : 's'}</span></div>`;
+  const go = (t, small) => s.isVip ? `<button class="btn ${small ? 'sm' : 'red'}" data-adv>${t}</button>` : '';
+  const sky = (h1, p = '', cls = '') => `<div class="sky ${cls}"><h1 class="big">${h1}</h1>${p ? `<p>${p}</p>` : ''}</div>`;
+  const next = () => sky("You're in the next race", 'Watch the TV for now.') + scene('', art('?')) + '<div class="snow"></div>';
+  let h = bar;
   if (s.phase === 'draft') {
     const d = s.draft, mine = d.current === s.me, avail = d.pool.filter(c => !c.owner), wait = d.next.indexOf(s.me); if (sel && !avail.some(c => c.key === sel)) sel = null;
-    h += `<h1 class="big">${s.paused ? 'Paused' : mine ? 'Your pick!' : `${esc(P(d.current).name)} is picking`}</h1><p>${mine ? 'Tap a racer, then lock it in.' : wait > 0 ? `You pick in ${wait} turn${wait > 1 ? 's' : ''}. Tap a racer to line it up.` : s.team.length ? 'Here are the racers still available.' : 'Racers still available:'}</p>${team}${avail.map(c => rcard(c, 'button', `data-sel="${c.key}"`, sel === c.key ? 'on' : '')).join('')}${mine && sel ? `<div class="lock"><button class="btn" data-draft="${sel}">Draft ${esc(avail.find(c => c.key === sel).name)}</button></div>` : ''}`;
+    h += sky(s.paused ? 'Paused' : mine ? 'Your pick!' : `${tag(P(d.current))} is picking`, mine ? 'Tap a racer, then lock it in.' : wait > 0 ? `You pick in ${wait} turn${wait > 1 ? 's' : ''}. Tap a racer to line it up.` : s.team.length ? 'Here are the racers still available.' : 'Racers still available:');
+    h += scene('team', s.team.length ? s.team.map(c => art(c.key)).join('') : art('?'));
+    h += `<div class="snow draft">${s.team.length ? `<p><b>Your team:</b> ${s.team.map(c => esc(c.name)).join(', ')}</p>` : '<p><b>Your team will stand here.</b></p>'}${avail.map(c => drow(c, sel === c.key, mine ? 'Your choice' : 'Lined up')).join('')}${mine ? `<div class="lock">${sel ? `<button class="btn red" data-draft="${sel}">Draft ${esc(avail.find(c => c.key === sel).name)}</button>` : '<p>Your pick! Tap a racer.</p>'}</div>` : ''}</div>`;
     if (mine && !wasMine) navigator.vibrate?.([90, 60, 90]); wasMine = mine;
-  } else if (s.phase === 'lobby') h += `<h1 class="big">You're in!</h1><p>${s.players.length} racer${s.players.length > 1 ? 's' : ''} so far. ${s.isVip ? "Start when everyone's joined." : `${esc(P(s.vip).name)} starts the game.`}</p>${s.isVip ? `<p><b>How do we get racers?</b></p><div class="modes">${[['random', `${s.teamSize} random each race`], ['draft', 'Snake draft']].map(([m, t]) => `<button data-mode="${m}" class="${s.mode === m ? 'on' : ''}" aria-pressed="${s.mode === m}">${t}</button>`).join('')}</div>` : `<p>Racers: <b>${s.mode === 'draft' ? 'snake draft' : `${s.teamSize} new random ones every race`}</b></p>`}${s.players.length > 1 ? go("Everyone's in!") : ''}`;
-  else if (s.phase === 'vote') h += `<h1 class="big">Vote for a map</h1><p><b>Race ${s.raceNo + 1} of ${s.races}.</b> The most votes wins. The maps are on the TV.</p><div class="list" style="gap:16px">${s.maps.map(m => `<button class="btn mv ${s.vote === m.no ? 'on' : ''}" data-vote="${m.no}" aria-pressed="${s.vote === m.no}">${esc(m.name)}<small>${esc(m.about)}</small></button>`).join('')}</div><p>${s.vote === null ? "If there's a tie, one is picked at random." : 'Vote sent! You can still switch until everyone has voted.'}</p>${go('Count the votes now', 1)}`;
-  else if (s.phase === 'pick') h += s.hand.length ? `<h1 class="big">Pick your racer</h1><p><b>Race ${s.raceNo}: ${esc(s.track.name)}.</b> ${has('STAR') ? 'Stars are 1 point.' : ''} ${has('ROLL') ? 'ROLL moves you again.' : ''} ${has('SWAP') ? 'SWAP trades places with someone random!' : ''} ${s.mode === 'random' ? 'You get new racers every race.' : s.raceNo < s.races && s.hand.length > 1 && s.team.length >= s.races ? 'You race each of these once.' : ''}</p>${s.hand.map(c => rcard(c, 'button', `data-pick="${c.key}"`, s.picked ? (s.picked === c.key ? 'on' : 'off') : '')).join('')}<p>${s.picked ? 'Locked in. You can still switch until everyone has picked.' : 'Keep it secret!'}</p>` : `<h1 class="big">You're in the next race</h1>`;
-  else if (s.phase === 'reveal') h += s.lineup.some(l => l.pid === s.me) ? `<h1 class="big">Who will win?</h1><p>2 points if you're right. You can't pick yourself.</p><div class="list">${s.lineup.filter(l => l.pid !== s.me).map(l => targetBtn(l.pid, `data-pred="${l.pid}"`, s.prediction === l.pid)).join('')}</div>${go('Start the race now', 1)}` : `<h1 class="big">You're in the next race</h1>`;
-  else if (s.phase === 'race' && r) {
-    const mine = s.options.length && !s.busy;
-    if (mine) {
-      const t = open && s.options.find(o => o.id === open) || (s.options[0].must ? s.options[0] : null);
-      if (t?.targets) h += `<h1 class="big">${esc(t.label)}</h1><div class="list">${t.targets.map(id => targetBtn(id, `data-act="${t.id}" data-t="${id}"`, false, racer(id).pos ? 'Space ' + racer(id).pos : 'Start')).join('')}</div>${t.must ? '' : '<button class="btn sm" data-back>Back</button>'}`;
-      else h += `<div class="row">${s.rolled ? die(s.rolled.face) : ''}<h1 class="big">${s.rolled ? 'Your call!' : 'Your turn!'}</h1></div>${s.options.map(o => `<button class="btn ${o.main ? 'main ' + (o.id === 'roll' ? '' : 'mid') : 'alt'}" ${o.targets ? `data-open="${o.id}"` : `data-act="${o.id}"`}>${esc(o.label)}</button>`).join('')}`;
-    } else { const pl = s.race.places.indexOf(s.me); h += `<h1 class="big">${s.paused ? 'Paused' : r.finished ? `You finished ${['1st', '2nd', '3rd', '4th'][pl]}!` : s.busy ? 'Watch the TV!' : `${esc(P(s.race.current).name)}'s turn`}</h1>${s.busy ? '' : `<p>${r.finished ? 'Now cheer for your prediction.' : r.skip ? "You're skipping your next turn." : `You're on space ${r.pos} of 30.${r.stars ? ` Stars this race: ${r.stars}.` : ''}`}</p>`}`; }
-    h += rcard({ ...r.info, key: r.card, power: r.key, name: r.card !== r.key ? `${r.cardName} as ${r.info.name}` : r.info.name });
-    if (s.prediction) h += `<p>Your prediction: <b>${esc(P(s.prediction).name)}</b></p>`;
+  } else if (s.phase === 'lobby') {
+    h = `<div class="sky hang"><div><i class="str"></i>${tag(me)}</div><h1 class="big">You're in!</h1></div>${scene('trio', TRIO)}<div class="snow"><p><b>${s.players.length} racer${s.players.length > 1 ? 's' : ''} so far.</b> ${s.isVip ? "Start when everyone's joined." : `${esc(P(s.vip).name)} starts the game.`}</p><div class="tags">${s.players.map(p => tag(p)).join('')}</div>`;
+    h += s.isVip ? `<p><b>How do we get racers?</b></p><div class="modes">${[['random', `${s.teamSize} random each race`], ['draft', 'Snake draft']].map(([m, t]) => `<button data-mode="${m}" class="${s.mode === m ? 'on' : ''}" aria-pressed="${s.mode === m}">${s.mode === m ? check : ''}${t}</button>`).join('')}</div>` : `<p>Racers: <b>${s.mode === 'draft' ? 'snake draft' : `${s.teamSize} new random ones every race`}</b></p>`;
+    h += (s.players.length > 1 ? go("Everyone's in!") : '') + '</div>';
+  } else if (s.phase === 'vote') {
+    h += sky('Vote for a map', `<b>Race ${s.raceNo + 1} of ${s.races}.</b> The most votes wins. The maps are on the TV.`) + `<div class="scene low">${drift(2)}</div>`;
+    h += `<div class="snow"><div class="maps">${s.maps.map(m => `<button class="mv ${s.vote === m.no ? 'on' : ''}" data-vote="${m.no}" data-screen="race" data-track="${m.no}" aria-pressed="${s.vote === m.no}"><h2 class="big">${esc(m.name)}</h2><p>${esc(m.about)}</p>${drift(m.no * 2)}${s.vote === m.no ? mark('Your vote') : ''}</button>`).join('')}</div><p>${s.vote === null ? "If there's a tie, one is picked at random." : 'Vote sent! You can still switch until everyone has voted.'}</p>${go('Count the votes now', 1)}</div>`;
+  } else if (s.phase === 'pick') {
+    if (!s.hand.length) h += next();
+    else h += sky('Pick your racer', `<b>Race ${s.raceNo}: ${esc(s.track.name)}.</b> ${has('STAR') ? 'Stars are 1 point.' : ''} ${has('ROLL') ? 'ROLL moves you again.' : ''} ${has('SWAP') ? 'SWAP trades places with someone random!' : ''} ${s.mode === 'random' ? 'You get new racers every race.' : s.raceNo < s.races && s.hand.length > 1 && s.team.length >= s.races ? 'You race each of these once.' : ''}`) + `<div class="cards">${s.hand.map(c => pcard(c, s.picked === c.key, s.picked && s.picked !== c.key)).join('')}</div>${drift(2)}<div class="snow foot"><p>${s.picked ? 'You can still switch until everyone has picked.' : 'Keep it secret!'}</p></div>`;
+  } else if (s.phase === 'reveal') {
+    const l = s.lineup.find(x => x.pid === s.me);
+    h += l ? sky('Who will win?', "2 points if you're right. You can't pick yourself.") + scene('', art(l.key)) + `<div class="snow"><div class="list">${s.lineup.filter(x => x.pid !== s.me).map(x => targetBtn(x.pid, `data-pred="${x.pid}" aria-pressed="${s.prediction === x.pid}"`, s.prediction === x.pid)).join('')}</div>${go('Start the race now', 1)}</div>` : next();
+  } else if (s.phase === 'race' && r) {
+    const mine = s.options.length && !s.busy, t = mine && (open && s.options.find(o => o.id === open) || (s.options[0].must ? s.options[0] : null));
+    const pl = s.race.places.indexOf(s.me), face = art(r.card, r.key), where = r.pos ? `You're on space ${r.pos} of 30.` : "You're at the start.", stars = r.stars ? ` Stars this race: ${r.stars}.` : '';
+    if (t?.targets) h += sky(esc(t.label)) + scene('', face) + `<div class="snow"><div class="list">${t.targets.map(id => targetBtn(id, `data-act="${t.id}" data-t="${id}"`, false, racer(id).pos ? 'Space ' + racer(id).pos : 'Start')).join('')}</div>${t.must ? '' : '<button class="btn sm" data-back>Back</button>'}</div>`;
+    else {
+      if (mine) h += sky(s.rolled ? 'Your call!' : 'Your turn!', where + stars) + scene(s.rolled ? 'rolled' : '', face + (s.rolled ? die(s.rolled.face) : ''));
+      else h += sky(s.paused ? 'Paused' : r.finished ? `You finished ${pl < 0 ? '' : ord(pl + 1)}!` : s.busy ? 'Watch the TV!' : `${tag(P(s.race.current))} is up`, s.busy ? '' : r.finished ? 'Now cheer for your prediction.' : r.skip ? "You're skipping your next turn." : where + stars) + scene(r.finished ? 'up' : r.skip ? 'down' : '', face);
+      h += `<div class="snow ${mine ? 'mine' : ''}"><div class="info"><h2 class="big">${esc(r.card !== r.key ? `${r.cardName} as ${r.info.name}` : r.info.name)}</h2><p>${esc(r.info.text)}</p></div>${r.finished ? '<div></div>' : strip(r)}<div class="acts">${mine ? s.options.map(o => o.id === 'roll' ? `<button class="roll" data-act="roll"><i></i><b class="big">${esc(o.label)}</b></button>` : `<button class="btn ${o.main ? 'main red' : ''}" ${o.targets ? `data-open="${o.id}"` : `data-act="${o.id}"`}>${esc(o.label)}</button>`).join('') : ''}</div>${s.prediction && !mine ? `<p>Your prediction: ${tag(P(s.prediction))}</p>` : ''}</div>`;
+    }
     if (mine && !wasMine) navigator.vibrate?.([90, 60, 90]); wasMine = !!mine;
-  } else if (s.phase === 'race') h += `<h1 class="big">You're in the next race</h1><p>Watch the TV for now.</p>`;
-  else { const g = s.results?.find(x => x.pid === s.me)?.gained || [], rank = 1 + s.players.filter(p => p.score > me.score).length, won = s.phase === 'final' && rank === 1; h += `<h1 class="big">${won ? 'You won!' : s.phase === 'final' ? `You placed #${rank}` : g.length ? `${signed(g.reduce((a, x) => a + x.pts, 0))} points!` : 'No points this time'}</h1>${g.map(x => `<p>${signed(x.pts)} ${esc(x.why)}</p>`).join('')}${go(s.phase === 'final' ? 'Play again' : 'Next race')}`; }
-  if (h !== last) { const y = scrollY; phase === s.phase ? redraw(app, h) : app.innerHTML = h; last = h; scrollTo(0, phase === s.phase ? y : 0); phase = s.phase; }
+  } else if (s.phase === 'race') h += next();
+  else {
+    const g = s.results?.find(x => x.pid === s.me)?.gained || [], rank = 1 + s.players.filter(p => p.score > me.score).length, end = s.phase === 'final', won = end && rank === 1, sum = g.reduce((a, x) => a + x.pts, 0), face = r ? art(r.card, r.key) : art('?');
+    h += end ? sky(won ? 'You won!' : `You placed ${ord(rank)}`, '', 'res end') : g.length ? sky(`<span class="n">${signed(sum)}</span> point${Math.abs(sum) === 1 ? '' : 's'}!`, '', 'res') : sky('No points this time', '', 'res none');
+    h += scene(won || !end && sum > 0 ? 'up' : !end && sum < 0 ? 'down' : '', (won ? starburst() : '') + face) + `<div class="snow">${g.length ? `<div class="why">${end ? '<p>Your last race:</p>' : ''}${g.map(x => `<p><b>${signed(x.pts)}</b> ${esc(x.why)}</p>`).join('')}</div>` : ''}`;
+    if (end) h += `<div class="rank">${[...s.players].sort((a, b) => b.score - a.score).map(p => `<p class="${p.id === s.me ? 'meRow' : ''}"><i>${ord(1 + s.players.filter(q => q.score > p.score).length)}</i>${tag(p)}<span>${p.score}</span></p>`).join('')}</div>`;
+    else h += `<p>You have ${pts(me.score)} after race ${s.raceNo} of ${s.races}.</p>`;
+    h += go(end ? 'Play again' : 'Next race') + '</div>';
+  }
+  document.body.dataset.screen = s.phase; document.body.dataset.track = s.track.no; tint();
+  if (h !== last) { const y = scrollY, same = phase === s.phase; same ? redraw(app, h) : app.innerHTML = h; last = h; scrollTo(0, same && open === shown ? y : 0); phase = s.phase; shown = open; }
 }
+// iPhones only show a button as pressed when the page listens for touches.
+document.addEventListener('touchstart', () => {}, { passive: true });
 app.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !S) return; const d = b.dataset;
   if (d.sel) { sel = sel === d.sel ? null : d.sel; draw(); } else if (d.draft) { sel = null; post('draft', { key: d.draft }); } else if (d.mode) post('mode', { mode: d.mode });
   else if (d.vote) post('vote', { map: +d.vote }); else if (d.pick) post('pick', { key: d.pick }); else if (d.pred) post('predict', { target: d.pred }); else if ('adv' in d) post('advance');

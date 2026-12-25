@@ -1,0 +1,14 @@
+/* TV: the track, its spaces and the scenery behind it */
+/* Behind everything: the turn panel comes before the track in the page. */
+.mapScene { z-index: -1; position: absolute; inset: 0; width: 1600px; height: 900px; overflow: visible; }
+/* Ordinary spaces are plain stepping stones. Special ones are bigger, and draw their own shape. */
+.tile { position: absolute; width: 96px; height: 96px; margin: -48px; }
+.tile > svg:first-child { display: block; width: 100%; height: 100%; overflow: visible; }
+.tile.w { width: 70px; height: 70px; margin: -35px; border: 5px solid var(--ink); border-radius: 20px; background: var(--stone, #fff); }
+.k0 { --stone: #fff; } .k1 { --stone: #c3cdea; } .k2 { --stone: #dcebf4; } .k3 { --stone: #cfe9ee; } .k4 { --stone: #f3d9b1; } .k5 { --stone: #e4f3f9; }
+.tile.s, .tile.f { width: 140px; height: 160px; margin: -90px -70px; }
+.tile .starspot { position: absolute; left: 14%; top: 11%; width: 72%; }
+.trackTag { --face: var(--ice); position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); display: flex; align-items: center; gap: 30px; padding: 14px 32px; font-size: 24px; line-height: 1.1; }
+.trackTag b { font-size: 40px; width: min-content; }
+.trackTag span { display: flex; align-items: center; gap: 12px; width: min-content; }
+.trackTag .tile { position: relative; margin: 0; width: 78px; height: 78px; flex: none; font-style: normal; }

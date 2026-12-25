@@ -138,6 +138,14 @@
     const word = (w, o) => `<span>${[...w].map((c, i) => `<b class="${'?!'.includes(c) ? 'pop' : ''}" style="--y:${[0, -.07, .05, -.04, .06, -.03][(i + o) % 6]}em;--r:${[-7, 5, -4, 7, -6, 4][(i + o) % 6]}deg;--d:${(i + o) * .12}s">${c}${o + i === 0 ? `<svg viewBox="0 0 100 70" class="hat" stroke-linejoin="round">${hat(42, 60, 34)}</svg>` : ''}</b>`).join('')}</span>`;
     return `<div class="logo" role="img" aria-label="Sleigh What?!">${word('SLEIGH', 0)}${word('WHAT?!', 2)}</div>`;
   };
+  // A player's name on a gift tag, in their color.
+  window.tag = (p, cls = '') => `<b class="tag ${cls}" style="--c:${p.color}"><span>${esc(p.name)}</span></b>`;
+  // A snowdrift to stand things on. The seed changes its shape. Stretch it with CSS.
+  window.drift = (seed = 0, fill = 'var(--snow)', shade = 'var(--ice)') => {
+    const at = (i, o) => 34 + 16 * Math.sin(i * 1.3 + seed) + 9 * Math.sin(i * 2.9 + seed * 2) + o;
+    const d = o => { let s = `M0 100V${at(0, o).toFixed(1)}`; for (let i = 0; i < 8; i++) s += `C${i * 125 + 50} ${at(i, o).toFixed(1)} ${i * 125 + 75} ${at(i + 1, o).toFixed(1)} ${(i + 1) * 125} ${at(i + 1, o).toFixed(1)}`; return s + 'V100Z'; };
+    return `<svg class="drift" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path d="${d(0)}" fill="${shade}"/><path d="${d(14)}" fill="${fill}"/></svg>`;
+  };
   window.artKeys = Object.keys(A);
   window.esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   window.die = (n, cls = '') => { const p = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }[n]; return `<svg class="die ${cls}" viewBox="0 0 100 100"><rect x="5" y="5" width="90" height="90" rx="20" fill="#fff" stroke="#111" stroke-width="8"/>${p.map(i => `<circle cx="${26 + (i % 3) * 24}" cy="${26 + Math.floor(i / 3) * 24}" r="9.5" fill="#111"/>`).join('')}</svg>`; };

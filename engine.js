@@ -1,7 +1,7 @@
 const { P, R, rudolphPer, grandmaPts, kissTax } = require('./racers');
 const FIN = 30, RACES = 3;
 // Players vote for one of these before each race. '+2' and '-4' move you, STAR scores a point, TRIP skips your next turn,
-// ROLL rolls the die and moves you again, and SWAP trades places with a random racer. Each track's shape is drawn by the function of the same number in tv.html.
+// ROLL rolls the die and moves you again, and SWAP trades places with a random racer. Each track's shape is drawn by the function of the same number in tv-track.js.
 const TRACKS = [
   { name: 'Candy Cane Lane', about: 'The calm one. A few zooms and trips.', tiles: { 5: '+2', 9: 'TRIP', 13: '+2', 18: 'TRIP', 22: '+2', 26: 'TRIP' } },
   { name: 'Rooftop Rumble', about: 'A bit of everything.', tiles: { 4: 'STAR', 6: '-4', 8: 'ROLL', 10: 'STAR', 12: '+4', 14: 'TRIP', 15: 'SWAP', 17: '-4', 19: 'STAR', 21: '+2', 26: '-4' } },

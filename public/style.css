@@ -1,10 +1,25 @@
 @font-face { font-family: Lilita; src: url(/LilitaOne.woff2); }
 @font-face { font-family: Chango; src: url(/Chango.woff2); }
 @font-face { font-family: Fredoka; src: url(/Fredoka.woff2); font-weight: 400 700; }
-:root { --pine: #0f4c35; --pine2: #1a6646; --red: #c8102e; --gold: #ffc93c; --green: #4cc47a; --cream: #fff6e0; --ink: #111; }
+:root {
+  --pine: #0f4c35; --pine2: #1a6646; --red: #c8102e; --gold: #ffc93c; --green: #4cc47a; --cream: #fff6e0; --ink: #111;
+  --night: #16233f; --snow: #f5f9fc; --ice: #cfe2ee; --shade: #a3bfd2;
+  /* The ground of the screen that's showing: background, a second tone for scenery, text and headings. */
+  --ground: var(--pine); --ground2: var(--pine2); --on: #fff; --head: var(--gold);
+}
+/* The TV and phones share a ground, so everyone can see they're on the same step. */
+[data-screen=draft], [data-screen=vote] { --ground: var(--night); --ground2: #22345a; }
+[data-screen=pick], [data-screen=reveal] { --ground: #a90f24; --ground2: #8a0b1c; }
+[data-screen=final] { --ground: var(--gold); --ground2: #ffdb78; --on: var(--ink); --head: var(--ink); }
+[data-screen=race][data-track="0"] { --ground: #9ed0e6; --ground2: #7fbbd6; --on: var(--ink); --head: var(--ink); }
+[data-screen=race][data-track="1"] { --ground: #1d2a52; --ground2: #2b3c70; }
+[data-screen=race][data-track="2"] { --ground: #a5c9e1; --ground2: #7fabc9; --on: var(--ink); --head: var(--ink); }
+[data-screen=race][data-track="3"] { --ground: #0d1b33; --ground2: #17305a; }
+[data-screen=race][data-track="4"] { --ground: #d39a5e; --ground2: #bd8246; --on: var(--ink); --head: var(--ink); }
+[data-screen=race][data-track="5"] { --ground: #b5dcea; --ground2: #94c8dc; --on: var(--ink); --head: var(--ink); }
 * { box-sizing: border-box; margin: 0; }
-body { background: var(--pine); color: #fff; font-family: Fredoka, sans-serif; font-weight: 500; }
-.big { font-family: Lilita, sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .01em; line-height: 1; }
+body { background: var(--ground); color: var(--on); font-family: Fredoka, sans-serif; font-weight: 500; }
+.big { font-family: Lilita, sans-serif; font-weight: 400; line-height: 1; text-wrap: balance; }
 .art { display: block; overflow: visible; }
 .logo { font-family: Chango, Lilita, sans-serif; line-height: 1; color: var(--gold); -webkit-text-stroke: .13em var(--ink); paint-order: stroke fill; transform: rotate(-3deg); white-space: nowrap; }
 .logo span { display: block; filter: drop-shadow(.06em .07em 0 var(--ink)); }
@@ -14,9 +29,19 @@ body { background: var(--pine); color: #fff; font-family: Fredoka, sans-serif; f
 .logo .hat { position: absolute; left: -.2em; top: -.27em; width: .84em; transform: rotate(-14deg); overflow: visible; }
 @keyframes jig { 0%, 30%, 100% { transform: translateY(var(--y)) rotate(var(--r)); } 15% { transform: translateY(calc(var(--y) - .1em)) rotate(calc(var(--r) * -.6)); } }
 @media (prefers-reduced-motion: reduce) { .logo b { animation: none; } }
-.card { border: 5px solid var(--ink); border-radius: 18px; color: var(--ink); background: #fff; box-shadow: 8px 8px 0 var(--ink); }
-.card.gold { background: var(--gold); } .card.red { background: var(--red); color: #fff; } .card.green { background: var(--green); } .card.white { background: #fff; }
-button { font: inherit; color: inherit; cursor: pointer; }
-.btn { font-family: Lilita, sans-serif; text-transform: uppercase; border: 5px solid var(--ink); border-radius: 18px; background: var(--gold); color: var(--ink); box-shadow: 0 7px 0 var(--ink); padding: 12px 24px; }
-.btn:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--ink); }
-.btn:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+/* Panels are painted wood: flat color and a thick lower edge. Black outlines are only for the toys
+   themselves: racers, spaces, dice and the title. */
+.card { --face: #fff; --edge: var(--shade); background: var(--face); color: var(--ink); border-radius: 20px; box-shadow: 0 8px 0 var(--edge); }
+.card.white { --face: #fff; --edge: var(--shade); } .card.gold { --face: var(--gold); --edge: #c98a12; } .card.red { --face: var(--red); --edge: #7d0a1d; color: #fff; } .card.green { --face: var(--green); --edge: #23834a; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; }
+.btn { --face: var(--gold); --edge: #c98a12; font-family: Lilita, sans-serif; border-radius: 18px; background: var(--face); color: var(--ink); box-shadow: 0 7px 0 var(--edge); padding: 14px 26px; transition: transform .08s, box-shadow .08s; }
+.btn.red { --face: var(--red); --edge: #7d0a1d; color: #fff; } .btn.snow { --face: var(--snow); --edge: var(--shade); }
+[data-screen=final] .btn { --face: var(--red); --edge: #7d0a1d; color: #fff; }
+.btn:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--edge); }
+:focus-visible { outline: 4px solid var(--on); outline-offset: 3px; }
+/* A player is always a gift tag in their color. Size it with font-size. */
+.tag { display: inline-flex; align-items: center; max-width: 100%; height: 1.55em; padding: 0 .6em 0 1.15em; background: var(--c, #fff); color: var(--ink); font-family: Lilita, sans-serif; font-weight: 400; line-height: 1; white-space: nowrap; clip-path: polygon(.55em 0, 100% 0, 100% 100%, .55em 100%, 0 70%, 0 30%); position: relative; }
+.tag::before { content: ''; position: absolute; left: .45em; top: 50%; width: .34em; height: .34em; margin-top: -.17em; border-radius: 50%; background: var(--ink); }
+.tag > span { overflow: hidden; text-overflow: ellipsis; padding: .1em 0; }
+.drift { display: block; width: 100%; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }
