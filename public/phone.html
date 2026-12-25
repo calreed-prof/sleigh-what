@@ -33,9 +33,9 @@ button { touch-action: manipulation; }
 .sp { position: relative; flex: 0 1 auto; width: 52px; min-width: 0; height: 44px; display: grid; place-items: center; border: 3px solid var(--ink); border-radius: 10px; background: #fff; font: 16px/1 Lilita; } .sp .art { position: absolute; width: 50px; bottom: 14px; left: 50%; margin-left: -25px; } .sp .starspot { width: 34px; }
 .sp.g { background: var(--green); font-size: 20px; } .sp.bk { background: #ff8a3c; font-size: 20px; } .sp.r { background: var(--red); color: #fff; } .sp.st { background: #2b3f94; } .sp.ro { background: #7d4bd1; color: #fff; } .sp.sw { background: #ff6fb5; letter-spacing: -.7px; } .sp.f { background: conic-gradient(#111 25%, #fff 0 50%, #111 0 75%, #fff 0) 0 0 / 50% 50%; }
 /* Lists of players. Each row is a gift tag you can tap. */
-.list { display: grid; gap: 8px; } .pl { display: block; width: 100%; padding: 0; background: none; border-radius: 12px; text-align: left; filter: drop-shadow(0 0 1px #6d8ba0) drop-shadow(0 4px 0 var(--shade)); transition: transform .08s; } .pl:active { transform: translateY(3px); }
+.list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } .pl { display: block; width: 100%; padding: 0; background: none; border-radius: 12px; text-align: left; filter: drop-shadow(0 0 1px #6d8ba0) drop-shadow(0 4px 0 var(--shade)); transition: transform .08s; } .pl:active { transform: translateY(3px); }
 .pl > span { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 3px 14px 3px 34px; background: var(--c); color: var(--ink); clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 70%, 0 30%); position: relative; } .pl > span::before { content: ''; position: absolute; left: 14px; top: 50%; width: 11px; height: 11px; margin-top: -5.5px; border-radius: 50%; background: var(--ink); }
-.pl .art { width: 46px; height: 46px; flex: none; } .pl b { flex: 1; min-width: 0; font: 21px/1.05 Lilita; } .pl small { display: block; font: 500 16px/1.1 Fredoka; } .pl em { flex: none; display: flex; align-items: center; gap: 6px; font: 18px Lilita; } .pl.on > span { min-height: 66px; } .pl.on .art { width: 60px; height: 60px; }
+.pl .art { width: 46px; height: 46px; flex: none; } .pl b { flex: 1; min-width: 0; overflow-wrap: anywhere; font: 21px/1.05 Lilita; } .pl small { display: block; font: 500 16px/1.1 Fredoka; } .pl em { flex: none; display: flex; align-items: center; gap: 6px; font: 18px Lilita; } .pl.on > span { min-height: 66px; } .pl.on .art { width: 60px; height: 60px; }
 .ck { width: 26px; height: 26px; flex: none; }
 .mark { display: inline-flex; align-items: center; gap: 6px; font: 18px/1 Lilita; }
 /* Picking a racer */
@@ -140,7 +140,7 @@ function draw() {
     h += go(end ? 'Play again' : 'Next race') + '</div>';
   }
   document.body.dataset.screen = s.phase; document.body.dataset.track = s.track.no; tint();
-  if (h !== last) { const y = scrollY, same = phase === s.phase; same ? redraw(app, h) : app.innerHTML = h; last = h; scrollTo(0, same && open === shown ? y : 0); phase = s.phase; shown = open; }
+  if (h !== last) { const y = scrollY, same = phase === s.phase; same ? redraw(app, h) : app.innerHTML = h; last = h; fitTags(); scrollTo(0, same && open === shown ? y : 0); phase = s.phase; shown = open; }
 }
 // iPhones only show a button as pressed when the page listens for touches.
 document.addEventListener('touchstart', () => {}, { passive: true });

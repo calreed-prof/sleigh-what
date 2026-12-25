@@ -15,7 +15,6 @@ SCREENS.lobby = s => {
 <div class="lobbyL">${logo()}</div>
 <div class="join"><div class="qr">${qrs}</div><h2 class="big">Scan to play</h2><p><b>${s.url.replace('http://', '')}</b> on the same Wi-Fi as this computer</p></div>
 <div class="names" style="font-size:${size}px">${s.players.map((p, i) => `<div class="hang" style="${spot(i)}">${tag(p)}<button data-h="kick" data-t="${p.id}" aria-label="Remove ${esc(p.name)}">×</button></div>`).join('')}</div>
-<p class="nobody big">${n ? '' : 'Join, and your name goes up here'}</p>
 <div class="cast">${CAST.map(([k, w, sink]) => `<div style="width:${w}px;margin-bottom:${-sink}px">${art(k)}</div>`).join('')}</div>
 <div class="bank">${drift(2)}</div>
 <div class="modes" role="group" aria-label="How to choose racers">${[['random', 'Random racers', `${s.teamSize} each, new ones every race`], ['draft', 'Snake draft', `Take turns choosing ${s.teamSize} each`]].map(([m, t, d]) => `<button class="mode" data-h="mode" data-m="${m}" aria-pressed="${s.mode === m}"><i></i><span><b class="big">${t}</b>${d}</span></button>`).join('')}</div>

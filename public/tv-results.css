@@ -30,9 +30,9 @@
 
 .table { position: absolute; left: 910px; right: 50px; top: 38px; } .table h2 { font-size: 44px; color: var(--head); text-align: right; margin-bottom: 8px; }
 .tr { display: flex; align-items: center; gap: 14px; min-height: var(--row); } .tr + .tr { border-top: 3px solid var(--ground2); }
-.tr .rk { font: 1.05em Lilita; width: 1.3em; text-align: right; flex: none; } .tr .mn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; } .tr .nm2 { flex: none; width: 7.5em; display: flex; }
+.tr .rk { font: 1.05em Lilita; width: 1.3em; text-align: right; flex: none; } .tr .mn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; } .tr .nm2 { flex: none; width: 9.4em; display: flex; }
 .tr .why { flex: 1; min-width: 0; font-size: var(--why); line-height: 1.12; display: flex; flex-wrap: wrap; gap: 0 16px; } .tr .why span { white-space: nowrap; } .tr .why b { font-weight: 700; }
-:is(.big3, .mid) .mn { flex-direction: column; align-items: flex-start; gap: 9px; } :is(.big3, .mid) .why { flex: none; padding-left: 6px; } :is(.big3, .mid) .why:empty { display: none; }
+:is(.big3, .mid) .mn { flex-direction: column; align-items: flex-start; gap: 9px; } :is(.big3, .mid) .nm2 { width: auto; max-width: 100%; } :is(.big3, .mid) .why { flex: none; padding-left: 6px; } :is(.big3, .mid) .why:empty { display: none; }
 .tr .sc { font: 1.6em Lilita; min-width: 1.3em; text-align: right; color: var(--head); flex: none; }
 .table.big3 { top: 250px; font-size: 38px; --row: 150px; --why: 28px; } .table.mid { top: 90px; font-size: 32px; --row: 112px; --why: 24px; } .table.small { font-size: 28px; --row: 80px; --why: 22px; } .table.tiny { top: 22px; font-size: 25px; --row: 63px; --why: 20px; }
 

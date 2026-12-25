@@ -140,6 +140,14 @@
   };
   // A player's name on a gift tag, in their color.
   window.tag = (p, cls = '') => `<b class="tag ${cls}" style="--c:${p.color}"><span>${esc(p.name)}</span></b>`;
+  // Shrinks names that are too wide for their space, down to 65%. Only past that do they end in "…".
+  window.fitTags = () => {
+    for (const t of document.querySelectorAll('.tag')) {
+      const s = t.firstElementChild; t.style.fontSize = ''; const full = parseFloat(getComputedStyle(t).fontSize);
+      for (let k = .95; k > .64 && s.scrollWidth > s.clientWidth; k -= .05) t.style.fontSize = (full * k).toFixed(1) + 'px';
+    }
+  };
+  window.document?.fonts.ready.then(() => window.fitTags());
   // A snowdrift to stand things on. The seed changes its shape. Stretch it with CSS.
   window.drift = (seed = 0, fill = 'var(--snow)', shade = 'var(--ice)') => {
     const at = (i, o) => 34 + 16 * Math.sin(i * 1.3 + seed) + 9 * Math.sin(i * 2.9 + seed * 2) + o;
